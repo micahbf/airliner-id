@@ -1,0 +1,45 @@
+a220-100|Airbus A220-100
+a220-300|Airbus A220-300
+a319|Airbus A319-111|Airbus A319-112|Airbus A319-132|Airbus A319-114
+a320|Airbus A320-214|Airbus A320-232|Airbus A320-211
+a321|Airbus A321-211|Airbus A321-231|Airbus A321-131
+a320neo|Airbus A320neo
+a321neo|Airbus A321neo
+a330-200|Airbus A330-200
+a330-300|Airbus A330-300
+a330neo|Airbus A330neo
+a340-300|Airbus A340-300
+a340-600|Airbus A340-600
+a350-900|Airbus A350-900
+a350-1000|Airbus A350-1000
+a380|Airbus A380
+b737classic|Boeing 737-300|Boeing 737-400|Boeing 737-500
+b737-700|Boeing 737-700
+b737-800|Boeing 737-800
+b737-900|Boeing 737-900ER|Boeing 737-900
+b737max8|Boeing 737-8 MAX
+b737max9|Boeing 737-9 MAX
+b747-400|Boeing 747-400
+b747-8|Boeing 747-8
+b757-200|Boeing 757-200
+b757-300|Boeing 757-300
+b767-300|Boeing 767-300ER|Boeing 767-300
+b767-400|Boeing 767-400ER
+b777-200|Boeing 777-200ER|Boeing 777-200
+b777-300er|Boeing 777-300ER
+b787-8|Boeing 787-8
+b787-9|Boeing 787-9
+b787-10|Boeing 787-10
+e175|Embraer 175|Embraer 170
+e190|Embraer 190|Embraer 195
+e2|Embraer 195-E2|Embraer 190-E2
+erj145|Embraer ERJ 145|Embraer ERJ 135
+crj200|CRJ200
+crj900|CRJ900|CRJ700
+atr42|ATR 42
+atr72|ATR 72
+q400|De Havilland Canada DHC-8-400
+dash8classic|De Havilland Canada DHC-8-300|De Havilland Canada DHC-8-100
+md80|McDonnell Douglas MD-82|McDonnell Douglas MD-83|McDonnell Douglas MD-88
+md90|McDonnell Douglas MD-90
+b717|Boeing 717

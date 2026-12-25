@@ -1,0 +1,70 @@
+a220-100|8|Airbus A220-100
+a220-300|8|Airbus A220-300
+a319|10|Airbus A319
+a320|14|Airbus A320-214|Airbus A320-232|Airbus A320-211|Airbus A320-216
+a321|12|Airbus A321-211|Airbus A321-231|Airbus A321-131|Airbus A321-213
+a320neo|8|Airbus A320neo
+a321neo|8|Airbus A321neo
+a330-200|16|Airbus A330-200
+a330-300|10|Airbus A330-300
+a330neo|14|Airbus A330neo
+a340-300|10|Airbus A340-300
+a340-500|24|Airbus A340-500
+a340-600|10|Airbus A340-600
+a350-900|10|Airbus A350-900
+a350-1000|8|Airbus A350-1000
+a380|14|Airbus A380
+b737-300|10|Boeing 737-300
+b737-400|24|Boeing 737-400
+b737-500|24|Boeing 737-500
+b737-700|8|Boeing 737-700
+b737-800|10|Boeing 737-800
+b737-900|8|Boeing 737-900ER|Boeing 737-900
+b737max7|24|Boeing 737-7 MAX
+b737max8|8|Boeing 737-8 MAX
+b737max9|10|Boeing 737-9 MAX
+b737max10|24|Boeing 737-10 MAX
+b747-400|16|Boeing 747-400|Boeing 747-400F|Boeing 747-400ERF
+b747-8|8|Boeing 747-8
+b757-200|16|Boeing 757-200
+b757-300|8|Boeing 757-300
+b767-200|24|Boeing 767-200|Boeing 767-200ER
+b767-300|12|Boeing 767-300ER|Boeing 767-300|Boeing 767-300F
+b767-400|8|Boeing 767-400ER
+b777-200|12|Boeing 777-200ER|Boeing 777-200
+b777-300|24|Boeing 777-300
+b777-300er|8|Boeing 777-300ER
+b777f|24|Boeing 777F
+b777-9|24|Boeing 777-9
+b787-8|8|Boeing 787-8
+b787-9|8|Boeing 787-9
+b787-10|8|Boeing 787-10
+md80|10|McDonnell Douglas MD-82|McDonnell Douglas MD-83|McDonnell Douglas MD-88|McDonnell Douglas MD-81
+md90|10|McDonnell Douglas MD-90
+b717|10|Boeing 717
+md11|24|McDonnell Douglas MD-11
+dc10|24|McDonnell Douglas DC-10
+e170|24|Embraer 170
+e175|8|Embraer 175
+e190|8|Embraer 190
+e195|24|Embraer 195
+e190e2|24|Embraer 190-E2
+e195e2|10|Embraer 195-E2
+erj135|24|Embraer ERJ 135
+erj145|14|Embraer ERJ 145
+crj200|10|CRJ200
+crj700|24|CRJ700
+crj900|10|CRJ900
+crj1000|24|CRJ1000
+atr42|16|ATR 42
+atr72|8|ATR 72
+dash8-100|24|De Havilland Canada DHC-8-100|De Havilland Canada DHC-8-200
+dash8-300|10|De Havilland Canada DHC-8-300
+q400|8|De Havilland Canada DHC-8-400
+f70|24|Fokker 70
+f100|24|Fokker 100
+rj85|24|Avro RJ85
+rj100|24|Avro RJ100
+ssj100|24|Sukhoi Superjet 100
+c919|24|Comac C919
+arj21|24|Comac ARJ21
