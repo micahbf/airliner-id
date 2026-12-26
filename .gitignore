@@ -5,3 +5,4 @@ tools/sheets/
 tools/ocr-bin
 tools/sal-bin
 __pycache__/
+tools/typetext.json
