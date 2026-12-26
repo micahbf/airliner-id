@@ -654,7 +654,7 @@ function weakTypes() {
 }
 let drillPrefs = { n: '20', mode: '4' };
 try { Object.assign(drillPrefs, JSON.parse(localStorage.getItem(KEY + '.drill') || '{}')); } catch (e) {}
-const missedPhotos = () => Object.keys(S.ph).filter(i => S.ph[i] === 0 && BYID[i]);
+const missedPhotos = () => Object.keys(S.ph).filter(i => S.ph[i] === 0 && BYID[i] && !BYID[i].nq);
 function viewDrill() {
   const decks = Object.fromEntries(DECKS().map(d => [d[0], d])), missed = missedPhotos().length, passed = passedQuizzes().length;
   const seen = Object.keys(TYPES).filter(t => acc('type', t) != null).length;
