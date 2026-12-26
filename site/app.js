@@ -7,6 +7,21 @@ const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
+// ---------- focus and scrolling for keyboard use ----------
+// Redrawing a view destroys whatever had focus, so each redraw says where focus goes next. Headings and messages
+// get tabindex=-1: focusable from here, but not a Tab stop.
+const focusOn = el => { if (!el) return; if (el.tabIndex < 0) el.tabIndex = -1; el.focus({ preventScroll: true }); };
+// Anything that scrolls sideways at this width becomes a Tab stop, so the arrow keys can scroll it.
+function markScrollers() {
+  $app.querySelectorAll('.scroll, .bp-wide').forEach(el => {
+    if (el.scrollWidth <= el.clientWidth) return ['tabindex', 'role', 'aria-label'].forEach(a => el.removeAttribute(a));
+    const title = el.querySelector('h3') || el.parentNode.querySelector('h2, h3');
+    el.tabIndex = 0; el.setAttribute('role', 'region'); el.setAttribute('aria-label', title ? title.textContent : 'Scrollable content');
+  });
+}
+addEventListener('resize', markScrollers);
+document.fonts.ready.then(markScrollers);
+
 let PHOTOS = [], BYID = {}, BYTYPE = {};
 
 // ---------- saved progress (this browser only) ----------
@@ -97,7 +112,12 @@ addEventListener('online', sync);
 // redraw pages that show progress, never a quiz or a lesson someone is reading
 function showSync(changed) {
   const h = location.hash.slice(1) || 'home', el = document.getElementById('syncstate');
-  if (changed && ['home', 'drill', 'progress'].includes(h) && !document.getElementById('ch') && !document.querySelector('.summary')) { const y = scrollY; route(); window.scrollTo({ top: y }); }
+  if (changed && ['home', 'drill', 'progress'].includes(h) && !document.getElementById('ch') && !document.querySelector('.summary')) {
+    const a = document.activeElement, box = document.getElementById('tbox'), y = scrollY;
+    if (box && box.value) return;                        // don't wipe a save someone is pasting in
+    const same = !$app.contains(a) ? '' : a.id ? '#' + a.id : a.dataset.deck ? `[data-deck="${a.dataset.deck}"]` : a.name ? `[name="${a.name}"][value="${a.value}"]` : a.matches('a') ? `a[href="${a.getAttribute('href')}"]` : 'h1';
+    route(false); if (same) focusOn($app.querySelector(same)); window.scrollTo({ top: y });
+  }
   else if (el) el.textContent = syncState();
 }
 const syncState = () => syncError ? 'Couldn’t reach the sync server. Your progress is safe here, and it will try again.' : link.at ? `Last synced ${new Date(link.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}.` : 'Syncing…';
@@ -108,9 +128,9 @@ const syncSection = () => `<div class="transfer" id="sync"><h2>Sync across devic
   : `<p>Get a private link that keeps your progress the same on every device you open it on. No account needed.</p><div><button class="btn" id="son">Turn on sync</button></div>`}</div>`;
 function wireSync() {
   const $ = id => document.getElementById(id);
-  if (!link) { $('son').onclick = () => { link = { code: newCode(), v: 0, base: '' }; storeLink(); viewProgress(); sync(); $('sync').scrollIntoView({ block: 'center' }); }; return; }
+  if (!link) { $('son').onclick = () => { link = { code: newCode(), v: 0, base: '' }; storeLink(); viewProgress(); sync(); $('sync').scrollIntoView({ block: 'center' }); focusOn($('slink')); }; return; }
   $('slink').onclick = async e => { const b = e.target; try { await navigator.clipboard.writeText(syncLink()); b.textContent = 'Copied'; } catch (x) { prompt('Copy this link:', syncLink()); } };
-  $('soff').onclick = () => { link = null; storeLink(); viewProgress(); $('sync').scrollIntoView({ block: 'center' }); };
+  $('soff').onclick = () => { link = null; storeLink(); viewProgress(); $('sync').scrollIntoView({ block: 'center' }); focusOn($('son')); };
   const draw = () => { const q = $('qr'); if (!q || !link) return; const c = qrcode(0, 'M'); c.addData(syncLink()); c.make(); q.innerHTML = c.createSvgTag({ cellSize: 4, margin: 16, scalable: true, alt: 'QR code for the sync link' }); };
   if (window.qrcode) draw(); else { const s = document.createElement('script'); s.src = 'qr.js'; s.onload = draw; document.head.append(s); }
 }
@@ -125,7 +145,7 @@ function viewJoin(code) {
   document.getElementById('join').onclick = async e => {
     e.target.disabled = true; const old = link; link = { code, v: 0, base: '' };
     await sync();
-    if (syncError) { link = old; storeLink(); syncError = false; e.target.disabled = false; document.getElementById('jmsg').textContent = 'Couldn’t reach the sync server. Check your connection and try again.'; return; }
+    if (syncError) { link = old; storeLink(); syncError = false; e.target.disabled = false; focusOn(e.target); document.getElementById('jmsg').textContent = 'Couldn’t reach the sync server. Check your connection and try again.'; return; }
     done();
   };
 }
@@ -146,7 +166,7 @@ const heroOf = t => (BYTYPE[t] || []).find(p => p.hero) || (BYTYPE[t] || [])[0];
 const famTypes = f => Object.keys(TYPES).filter(t => TYPES[t].fam === f);
 const heroFam = f => heroOf(FAMILIES[f].hero || famTypes(f)[0]);
 const credit = p => `<div class="credit">Photo: ${esc(p.by)}, ${esc(p.lic)}, <a href="${esc(p.src)}" target="_blank" rel="noopener">source</a></div>`;
-const img = (p, alt, cls) => `<img${cls ? ` class="${cls}"` : ''} src="${esc(p.f)}" width="${p.w}" height="${p.h}" alt="${esc(alt || '')}" loading="lazy">`;
+const img = (p, alt, cls) => `<img${cls ? ` class="${cls}"` : ''} src="${esc(p.f)}" width="${p.w}" height="${p.h}" alt="${md(alt).replace(/<[^>]+>/g, '')}" loading="lazy">`;
 const lookalikes = t => {
   const out = [];
   Object.keys(PAIRS).forEach(k => { const [a, b] = k.split('|'); if (a === t || b === t) out.push([a === t ? b : a, PAIRS[k]]); });
@@ -284,7 +304,7 @@ const profilesBlock = b => {
 const compareBlock = b => {
   const fields = b.fields || ['len', 'doors', 'engines', 'wingtip', 'gear'];
   const FN = { len: 'Length', span: 'Wingspan', doors: 'Doors & exits per side', engines: 'Engines', wingtip: 'Wingtips', gear: 'Main gear', nose: 'Nose & windshield', tail: 'Tail', other: 'Also look for' };
-  return `<div class="diagram scroll"><h3>${esc(b.title || 'Side by side')}</h3><table class="cmp"><thead><tr><th></th>${b.types.map(t => `<th><a href="#type-${t}">${esc(TYPES[t].name)}</a></th>`).join('')}</tr></thead><tbody>${fields.map(f => `<tr><th>${FN[f] || f}</th>${b.types.map(t => `<td>${md((TYPES[t].spec || {})[f] || '—')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return `<div class="diagram scroll"><h3>${esc(b.title || 'Side by side')}</h3><table class="cmp"><thead><tr><td></td>${b.types.map(t => `<th scope="col"><a href="#type-${t}">${esc(TYPES[t].name)}</a></th>`).join('')}</tr></thead><tbody>${fields.map(f => `<tr><th scope="row">${FN[f] || f}</th>${b.types.map(t => `<td>${md((TYPES[t].spec || {})[f] || '—')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 };
 
 const spotBlock = (id, cap) => {
@@ -295,7 +315,7 @@ const spotBlock = (id, cap) => {
   const DIRS = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0], ne: [.71, -.71], nw: [-.71, -.71], se: [.71, .71], sw: [-.71, .71] };
   const pin = (x, i) => {
     const [dx, dy] = DIRS[x[3] || (x[1] < 15 ? 's' : 'n')], D = 40, ang = Math.atan2(dy, dx) * 180 / Math.PI;
-    return `<span class="pin" style="left:${x[0]}%;top:${x[1]}%"><span class="ring"></span><span class="lead" style="width:${D - 9 - 13}px;transform:rotate(${ang}deg) translateX(9px)"></span><span class="badge" style="left:${dx * D}px;top:${dy * D}px">${i + 1}</span></span>`;
+    return `<span class="pin" aria-hidden="true" style="left:${x[0]}%;top:${x[1]}%"><span class="ring"></span><span class="lead" style="width:${D - 9 - 13}px;transform:rotate(${ang}deg) translateX(9px)"></span><span class="badge" style="left:${dx * D}px;top:${dy * D}px">${i + 1}</span></span>`;
   };
   return `<figure><div class="spot">${img(p, cap)}${s.map(pin).join('')}<button class="pintoggle" type="button" onclick="this.parentNode.classList.toggle('nopins');this.textContent=this.parentNode.classList.contains('nopins')?'Show markers':'Hide markers'">Hide markers</button></div>
   <figcaption><b>${md(cap)}</b><ul class="spotkey">${s.map((x, i) => `<li><i>${i + 1}</i>${md(x[2])}</li>`).join('')}</ul></figcaption>${credit(p)}</figure>`;
@@ -346,8 +366,9 @@ function wireChecks() {
     const b = e.target.closest('button'); if (!b || el.dataset.done) return;
     el.dataset.done = 1; const ans = el.dataset.ans;
     el.querySelectorAll('button').forEach(x => { x.disabled = true; if (x.dataset.o === ans) mark(x, true); else if (x === b) mark(x, false); });
-    const w = el.querySelector('.why'); w.hidden = false;
+    const w = el.querySelector('.why'); w.hidden = false;   // the buttons are disabled now, so focus moves to the answer
     w.insertAdjacentHTML('afterbegin', `<div class="verdict ${b.dataset.o === ans ? 'ok' : 'no'}">${b.dataset.o === ans ? 'Right.' : 'Not this time.'}</div>`);
+    focusOn(w);
   }));
 }
 
@@ -416,6 +437,7 @@ function viewLesson(id) {
   ${L.quiz ? `<div class="cta"><div>${L.quiz.n} photos drawn from this lesson. Score 80% to pass.</div><a class="btn" href="#quiz-${id}">Start the quiz</a></div>`
   : `<div class="cta"><div>No quiz for this one. ${L.note ? md(L.note) : 'It sets up the vocabulary; every quiz after it uses it.'}</div><a class="btn" id="markread" href="#lesson-${next}">Next lesson</a></div>`}
   <div class="pn">${prev ? `<a href="#lesson-${prev}">Previous: ${esc(LESSONS[prev].title)}</a>` : '<span></span>'}${next && L.quiz ? `<a href="#lesson-${next}">Next: ${esc(LESSONS[next].title)}</a>` : ''}</div></div>`;
+  for (const el of $app.querySelectorAll('h2, h3')) { if (el.matches('h2')) break; el.setAttribute('aria-level', 2); }   // small headings before the first big one
   wireChecks();
   const mr = document.getElementById('markread'); if (mr) mr.addEventListener('click', () => { S.lessons[id] = 1; save(); });
 }
@@ -425,7 +447,7 @@ function viewGuide() {
   const groups = {};
   Object.keys(FAMILIES).forEach(f => { const m = FAMILIES[f].maker; (groups[m] = groups[m] || []).push(f); });
   $app.innerHTML = `<div class="wrap phead"><h1>Field guide</h1><p>Every family and type in the course: what to look for, the numbers, door layouts, look-alikes and every photo. Use it to study, or to settle an argument at the window.</p></div>
-  <div class="wrap panel">${Object.entries(groups).map(([m, fs]) => `<section><h2 class="sec">${esc(m)}</h2><div class="gal guide">${fs.map(f => { const p = heroFam(f); return `<a class="gcard" href="#fam-${f}">${p ? img(p, FAMILIES[f].name) : ''}<h3>${esc(FAMILIES[f].name)}</h3><span class="note">${famTypes(f).map(t => esc(TYPES[t].name)).join(', ')}</span></a>`; }).join('')}</div></section>`).join('')}</div>`;
+  <div class="wrap panel">${Object.entries(groups).map(([m, fs]) => `<section><h2 class="sec">${esc(m)}</h2><div class="gal guide">${fs.map(f => { const p = heroFam(f); return `<a class="gcard" href="#fam-${f}">${p ? img(p, '') : ''}<h3>${esc(FAMILIES[f].name)}</h3><span class="note">${famTypes(f).map(t => esc(TYPES[t].name)).join(', ')}</span></a>`; }).join('')}</div></section>`).join('')}</div>`;
 }
 function viewFamily(f) {
   const F = FAMILIES[f]; if (!F) return viewGuide();
@@ -436,7 +458,7 @@ function viewFamily(f) {
   <div class="tgrid"><div>${heroFam(f) ? `<figure>${img(heroFam(f), F.name)}${credit(heroFam(f))}</figure>` : ''}</div><div><h2 class="sec">Where to look</h2><ul class="take">${F.tells.map(t => `<li>${md(t)}</li>`).join('')}</ul></div></div>
   ${ts.length > 1 ? profilesBlock({ types: ts, title: 'The family, to scale' }) : profilesBlock({ types: ts, title: 'Side profile' })}
   ${ts.length > 1 ? compareBlock({ types: ts, title: 'Telling the variants apart' }) : ''}
-  <div><h2 class="sec">${ts.length > 1 ? 'Types' : 'Type'}</h2><div class="gal guide">${ts.map(t => { const p = heroOf(t); return `<a class="gcard" href="#type-${t}">${p ? img(p, TYPES[t].name) : ''}<h3>${esc(TYPES[t].name)}</h3><span class="note">${md(TYPES[t].tells[0])}</span></a>`; }).join('')}</div></div>
+  <div><h2 class="sec">${ts.length > 1 ? 'Types' : 'Type'}</h2><div class="gal guide">${ts.map(t => { const p = heroOf(t); return `<a class="gcard" href="#type-${t}">${p ? img(p, '') : ''}<h3>${esc(TYPES[t].name)}</h3><span class="note">${md(TYPES[t].tells[0])}</span></a>`; }).join('')}</div></div>
   ${la.length ? `<div><h2 class="sec">Commonly confused with</h2><div class="tells">${la.map(([o, tip]) => `<div class="tell"><h3><a href="#fam-${o}">${esc(FAMILIES[o].name)}</a></h3><p>${md(tip)}</p></div>`).join('')}</div></div>` : ''}
   </div>`;
 }
@@ -449,7 +471,7 @@ function viewType(t) {
   <div class="wrap lbody">
   <div class="tgrid"><div>${heroOf(t) ? `<figure>${img(heroOf(t), T.name)}${credit(heroOf(t))}</figure>` : ''}</div>
   <div><h2 class="sec">Where to look</h2><ul class="take">${T.tells.map(x => `<li>${md(x)}</li>`).join('')}</ul>
-  <table class="spec">${Object.keys(FN).filter(k => sp[k]).map(k => `<tr><th>${FN[k]}</th><td>${md(sp[k])}</td></tr>`).join('')}</table></div></div>
+  <table class="spec">${Object.keys(FN).filter(k => sp[k]).map(k => `<tr><th scope="row">${FN[k]}</th><td>${md(sp[k])}</td></tr>`).join('')}</table></div></div>
   ${profilesBlock({ types: [t], title: 'Side profile' })}
   ${la.length ? `<div><h2 class="sec">Don’t confuse it with</h2><div class="tells">${la.map(([o, tip]) => `<div class="tell"><h3><a href="#${TYPES[o] ? 'type' : 'fam'}-${o}">${esc(TYPES[o] ? TYPES[o].name : FAMILIES[o].name)}</a></h3><p>${md(tip)}</p></div>`).join('')}</div></div>` : ''}
   <div><h2 class="sec">All ${ps.length} photos</h2><div class="strip all">${ps.map(p => `<figure>${img(p, T.name)}${credit(p)}</figure>`).join('')}</div></div>
@@ -531,8 +553,9 @@ function renderQ() {
   const ask = { type: 'Which type is this?', family: 'Which family is this?', maker: 'Who built it?', bin: 'Which engine layout?' }[Q.level];
   $app.innerHTML = `<div class="wrap quiz"><div class="qbar"><a href="${Q.back}">Back to ${esc(Q.backName)}</a><b>${esc(Q.title)}</b><span>${Q.i + 1} of ${Q.n}</span><span class="note">${Q.right} right</span><div class="prog"><i style="width:${Q.i / Q.n * 100}%"></i></div></div>
   <div class="qgrid"><div><div class="qphoto">${img(c.photo, 'Mystery airliner')}</div><div id="cred"></div></div>
-  <div><p class="ask">${ask}</p><div class="choices ${many ? 'many' : ''}" id="ch">${c.opts.map((o, i) => `<button data-o="${esc(o)}"><span>${esc(nameOf(Q.level, o))}</span><span class="key" aria-hidden="true">${c.opts.length <= 9 ? i + 1 : ''}</span></button>`).join('')}</div><div id="fb"></div></div></div><div id="cmp"></div></div>`;
+  <div><h1 class="ask" id="ask">${ask}</h1><div class="choices ${many ? 'many' : ''}" id="ch" role="group" aria-labelledby="ask">${c.opts.map((o, i) => `<button data-o="${esc(o)}"><span>${esc(nameOf(Q.level, o))}</span><span class="key" aria-hidden="true">${c.opts.length <= 9 ? i + 1 : ''}</span></button>`).join('')}</div><div id="fb"></div></div></div><div id="cmp"></div></div>`;
   document.getElementById('ch').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !c.answered) answer(b.dataset.o); });
+  focusOn(document.getElementById('ask'));               // Tab goes straight to the choices
 }
 function answer(o) {
   const c = Q.cur; c.answered = true; const ok = o === c.label;
@@ -548,10 +571,10 @@ function answer(o) {
     // show what the wrong answer actually looks like
     const other = Q.level === 'type' ? heroOf(o) : Q.level === 'family' ? heroFam(o) : null;
     const oTells = other && tellsFor(Q.level, other.t);
-    if (other && other.id !== c.photo.id) cmp = `<div class="cmpbox"><h3>Compare the two</h3><div class="pair"><figure>${img(c.photo, '')}<figcaption><b>This photo: ${esc(nameOf(Q.level, c.label))}</b></figcaption></figure><figure>${img(other, '')}<figcaption><b>${esc(nameOf(Q.level, o))}</b>${oTells ? `<ul>${oTells.slice(0, 3).map(x => `<li>${md(x)}</li>`).join('')}</ul>` : ''}</figcaption></figure></div></div>`;
+    if (other && other.id !== c.photo.id) cmp = `<div class="cmpbox"><h2>Compare the two</h2><div class="pair"><figure>${img(c.photo, '')}<figcaption><b>This photo: ${esc(nameOf(Q.level, c.label))}</b></figcaption></figure><figure>${img(other, '')}<figcaption><b>${esc(nameOf(Q.level, o))}</b>${oTells ? `<ul>${oTells.slice(0, 3).map(x => `<li>${md(x)}</li>`).join('')}</ul>` : ''}</figcaption></figure></div></div>`;
   }
-  document.getElementById('fb').innerHTML = `<div class="fb"><div class="top"><div class="verdict ${ok ? 'ok' : 'no'}" role="status">${ok ? 'Correct' : 'Not quite'}</div><button class="btn" id="nx">${Q.i + 1 >= Q.n ? 'See results' : 'Next'} <kbd>Enter</kbd></button></div>
-  <h3><a href="#type-${t}" target="_blank">${esc(TYPES[t].name)}</a></h3>${FAMILIES[fam].name === TYPES[t].name ? '' : `<div class="note">${esc(FAMILIES[fam].name)}</div>`}
+  document.getElementById('fb').innerHTML = `<div class="fb"><div class="top"><div class="verdict ${ok ? 'ok' : 'no'}" id="verdict">${ok ? 'Correct' : 'Not quite'}</div><button class="btn" id="nx" aria-describedby="verdict">${Q.i + 1 >= Q.n ? 'See results' : 'Next'} <kbd aria-hidden="true">Enter</kbd></button></div>
+  <h2><a href="#type-${t}" target="_blank">${esc(TYPES[t].name)}</a></h2>${FAMILIES[fam].name === TYPES[t].name ? '' : `<div class="note">${esc(FAMILIES[fam].name)}</div>`}
   <b>Where to look</b><ul>${tells.map(x => `<li>${md(x)}</li>`).join('')}</ul>${vs}</div>`;
   document.getElementById('cmp').innerHTML = cmp;
   document.getElementById('cred').innerHTML = credit(c.photo);
@@ -566,6 +589,7 @@ function viewSummary() {
   $app.innerHTML = `<div class="wrap panel summary"><div><h1>${Math.round(pct * 100)}%</h1><p>${Q.right} of ${Q.n} right. ${pct >= 0.8 ? (Q.lesson ? 'Lesson passed.' : '') : Q.lesson ? 'You need 80% to pass. The ones you missed will come up more often.' : 'The ones you missed will come up more often.'}</p>
   <div class="acts">${toNext ? `<a class="btn" href="#${LESSONS[nx].blocks.length ? 'lesson' : 'quiz'}-${nx}">Next: ${esc(LESSONS[nx].title)}</a>` : ''}<button class="btn${toNext ? ' quiet' : ''}" id="again">Go again</button>${Q.misses.length ? '<button class="btn quiet" id="miss">Retry the ones you missed</button>' : ''}<a class="btn quiet" href="${Q.back}">Back to ${esc(Q.backName)}</a></div></div>
   ${Q.misses.length ? `<div><h2 class="sec">What you missed</h2><div class="misses">${Q.misses.map(m => `<figure>${img(m.photo, '')}<figcaption><b><a href="#type-${m.photo.t}">${esc(TYPES[m.photo.t].name)}</a></b><br><span class="note">You said ${esc(nameOf(m.level, m.said))}</span></figcaption></figure>`).join('')}</div></div>` : ''}</div>`;
+  focusOn($app.querySelector('h1'));
   const cfg = { level: Q.level, pool: Q.pool, mix: Q.mix, n: Q.n, title: Q.title, back: Q.back, backName: Q.backName, lesson: Q.lesson, all: Q.all, focus: Q.focus };
   document.getElementById('again').onclick = () => startQuiz(cfg);
   const m = document.getElementById('miss');
@@ -664,7 +688,7 @@ function setupTransfer(undo) {
   $('topen').onclick = () => file.click();
   file.onchange = async () => { const f = file.files[0]; file.value = ''; if (!f) return; let t; try { t = await f.text(); } catch (e) { msg.textContent = 'Couldn’t read that file.'; return; } load(t); };
   $('tload').onclick = () => { if (box.value.trim()) load(box.value); else { msg.textContent = 'Paste a save into the box first.'; box.focus(); } };
-  if (undo) { ask(`Loaded: ${describe(S)}.`, 'Undo', () => { apply(undo.prev); document.getElementById('tmsg').textContent = 'Undone. Your earlier progress is back.'; }); msg.scrollIntoView({ block: 'center' }); }
+  if (undo) { ask(`Loaded: ${describe(S)}.`, 'Undo', () => { apply(undo.prev); const m = document.getElementById('tmsg'); m.textContent = 'Undone. Your earlier progress is back.'; focusOn(m); }); focusOn(msg.querySelector('button')); msg.scrollIntoView({ block: 'center' }); }
 }
 function viewProgress(undo) {
   const conf = Object.entries(S.conf).sort((a, b) => b[1] - a[1]).slice(0, 10);
@@ -678,21 +702,21 @@ function viewProgress(undo) {
   <div class="acts"><button class="btn quiet" id="tdown">Download save file</button><button class="btn quiet" id="tcopy">Copy as text</button><button class="btn quiet" id="topen">Load save file</button><input type="file" id="tfile" accept=".json,.txt,application/json,text/plain" hidden></div>
   <label for="tbox">Or paste a copied save</label><textarea id="tbox" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
   <div><button class="btn quiet" id="tload">Load pasted save</button></div><div id="tmsg" role="status"></div></div>
-  <div><button class="btn quiet" id="reset">Reset all progress</button> <span class="note" id="rmsg"></span></div></div>`;
+  <div><button class="btn quiet" id="reset">Reset all progress</button> <span class="note" id="rmsg" role="status"></span></div></div>`;
   setupTransfer(undo && undo.prev ? undo : null);
   wireSync();
   const r = document.getElementById('reset'); let armed = false;
-  r.onclick = () => { if (!armed) { armed = true; r.textContent = link ? 'Click again to erase it on every synced device' : 'Click again to erase everything'; return; } S = { stats: {}, lessons: {}, conf: {}, ph: {}, checks: {} }; save(); viewProgress(); };
+  r.onclick = () => { if (!armed) { armed = true; r.textContent = link ? 'Click again to erase it on every synced device' : 'Click again to erase everything'; document.getElementById('rmsg').textContent = 'This can’t be undone.'; return; } S = { stats: {}, lessons: {}, conf: {}, ph: {}, checks: {} }; save(); viewProgress(); document.getElementById('rmsg').textContent = 'Progress erased.'; focusOn(document.getElementById('reset')); };
 }
 
 // ---------- credits ----------
 function viewCredits() {
   $app.innerHTML = `<div class="wrap phead"><h1>Credits</h1><p>All ${PHOTOS.length} photos come from Wikimedia Commons under the licences shown. Thanks to every photographer.</p></div>
-  <div class="wrap panel"><div><h2 class="sec">Drawings</h2><p class="prose" style="margin:0">The blueprint drawings are simplified redrawings of the three-view drawings that Airbus, Boeing, Embraer, Bombardier, De Havilland Canada, ATR and COMAC publish for airport planning. Three were traced from other sources and are shared under those sources’ licences: the Superjet 100 from a <a href="https://commons.wikimedia.org/wiki/File:SSJ100_Three_views_drawing_(5476115362).jpg" target="_blank" rel="noopener">three-view drawing</a> by SuperJet International (CC BY-SA 2.0); the Fokker 100 (and the Fokker 70 derived from it) from a <a href="https://commons.wikimedia.org/wiki/File:Fokker_100,_Air_Berlin_(Germania)_JP6351003.jpg" target="_blank" rel="noopener">photo</a> by Aldo Bidini (GFDL 1.2); the BAe 146 / Avro RJ from a <a href="https://commons.wikimedia.org/wiki/File:British_Aerospace_BAe-146-200A,_Air_France_Express_(CityJet)_AN0191708.jpg" target="_blank" rel="noopener">photo</a> by JetPix (GFDL 1.2).</p></div><div><h2 class="sec">Photos</h2><div class="scroll"><table id="credits"><thead><tr><th>Aircraft</th><th>Photographer</th><th>Licence</th><th>Source</th></tr></thead><tbody>${PHOTOS.map(p => `<tr><td>${esc(TYPES[p.t].name)}</td><td>${esc(p.by)}</td><td>${esc(p.lic)}</td><td><a href="${esc(p.src)}" target="_blank" rel="noopener">Commons page</a></td></tr>`).join('')}</tbody></table></div></div></div>`;
+  <div class="wrap panel"><div><h2 class="sec">Drawings</h2><p class="prose" style="margin:0">The blueprint drawings are simplified redrawings of the three-view drawings that Airbus, Boeing, Embraer, Bombardier, De Havilland Canada, ATR and COMAC publish for airport planning. Three were traced from other sources and are shared under those sources’ licences: the Superjet 100 from a <a href="https://commons.wikimedia.org/wiki/File:SSJ100_Three_views_drawing_(5476115362).jpg" target="_blank" rel="noopener">three-view drawing</a> by SuperJet International (CC BY-SA 2.0); the Fokker 100 (and the Fokker 70 derived from it) from a <a href="https://commons.wikimedia.org/wiki/File:Fokker_100,_Air_Berlin_(Germania)_JP6351003.jpg" target="_blank" rel="noopener">photo</a> by Aldo Bidini (GFDL 1.2); the BAe 146 / Avro RJ from a <a href="https://commons.wikimedia.org/wiki/File:British_Aerospace_BAe-146-200A,_Air_France_Express_(CityJet)_AN0191708.jpg" target="_blank" rel="noopener">photo</a> by JetPix (GFDL 1.2).</p></div><div><h2 class="sec">Photos</h2><div class="scroll"><table id="credits"><thead><tr><th scope="col">Aircraft</th><th scope="col">Photographer</th><th scope="col">Licence</th><th scope="col">Source</th></tr></thead><tbody>${PHOTOS.map(p => `<tr><td>${esc(TYPES[p.t].name)}</td><td>${esc(p.by)}</td><td>${esc(p.lic)}</td><td><a href="${esc(p.src)}" target="_blank" rel="noopener">Commons page</a></td></tr>`).join('')}</tbody></table></div></div></div>`;
 }
 
 // ---------- routing ----------
-function route() {
+function route(moveFocus = true) {
   const h = location.hash.slice(1) || 'home';
   const navKey = /^(lesson|quiz)-/.test(h) ? 'home' : /^(type|fam)-/.test(h) ? 'guide' : h;
   document.querySelectorAll('header nav a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + navKey));
@@ -709,21 +733,23 @@ function route() {
   else viewHome();
   const h1 = $app.querySelector('h1'), name = h.startsWith('quiz-') && Q ? Q.title : h1 && h !== 'home' ? h1.textContent : '';
   document.title = name ? `${name} | Airliner ID` : 'Airliner ID';
+  markScrollers();
+  if (moveFocus) focusOn(h1);
   if (!h.startsWith('quiz-')) window.scrollTo({ top: 0 });
 }
-addEventListener('hashchange', route);
+addEventListener('hashchange', () => route());
 // Drills run without changing the hash, so a link back to the current page needs a push.
 addEventListener('click', e => { const l = e.target.closest('a[href^="#"]'); if (l && l.getAttribute('href') === location.hash && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); route(); } });
 addEventListener('keydown', e => {
   if (!Q || !Q.cur || !document.getElementById('ch')) return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (!Q.cur.answered && /^[1-9]$/.test(e.key)) { const o = Q.cur.opts[+e.key - 1]; if (o) answer(o); }
-  else if (Q.cur.answered && (e.key === 'Enter' || e.key === ' ') && document.getElementById('nx')) { e.preventDefault(); advance(); }
+  else if (Q.cur.answered && !e.target.closest('a, button') && (e.key === 'Enter' || e.key === ' ') && document.getElementById('nx')) { e.preventDefault(); advance(); }
 });
 
 fetch('photos.json', { cache: 'no-cache' }).then(r => r.json()).then(list => {
   PHOTOS = list.filter(p => TYPES[p.t]);
   PHOTOS.forEach(p => { BYID[p.id] = p; (BYTYPE[p.t] = BYTYPE[p.t] || []).push(p); });
-  try { route(); sync(); } catch (e) { console.error(e); $app.innerHTML = `<div class="wrap msg">Something went wrong drawing this page: <code>${esc(e.message)}</code>. <a href="#home">Back to the course</a></div>`; }
+  try { route(false); sync(); } catch (e) { console.error(e); $app.innerHTML = `<div class="wrap msg">Something went wrong drawing this page: <code>${esc(e.message)}</code>. <a href="#home">Back to the course</a></div>`; }
 }).catch(e => { console.error(e); $app.innerHTML = '<div class="wrap msg">Couldn’t load the photo list. Reload to try again.</div>'; });
 }
