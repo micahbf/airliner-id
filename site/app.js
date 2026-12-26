@@ -453,7 +453,7 @@ function viewHome() {
   ${STAGES.map((s, si) => `<section class="stage"><div><h2>Stage ${si + 1}: ${esc(s.name)}</h2>${s.blurb ? `<p>${md(s.blurb)}</p>` : ''}</div><ul class="rows">${s.lessons.map(id => {
     const L = LESSONS[id], t = lessonThumb(id), read = L.blocks.length;
     return `<li class="row">${t ? `<img class="thumb" src="${esc(t.f)}" alt="" loading="lazy">` : `<div class="thumb ico">${thumbSVG()}</div>`}<div><h3><a href="#${read ? 'lesson' : 'quiz'}-${id}">${esc(L.title)}</a></h3>
-    <div class="note">${esc(L.time)}, ${L.quiz ? L.quiz.n + ' questions' + (L.quiz.covers ? ' on ' + esc(L.quiz.covers.split(':')[0]) : '') : 'no quiz'}</div></div>${lessonStatus(id) || '<span></span>'}${L.quiz ? `<a class="btn quiet" href="#quiz-${id}" aria-label="Quiz: ${esc(L.quiz.title || L.title)}">Quiz</a>` : '<span></span>'}</li>`;
+    <div class="note">${esc(L.time)}, ${L.quiz ? L.quiz.n + ' questions' + (L.quiz.covers ? ' on ' + esc(L.quiz.covers.split(':')[0]) : '') : 'no quiz'}</div></div>${lessonStatus(id) || '<span></span>'}<div class="go2">${read ? `<a class="btn" href="#lesson-${id}" aria-label="Lesson: ${esc(L.title)}">Lesson</a>` : ''}${L.quiz ? `<a class="btn${read ? ' quiet' : ''} q" href="#quiz-${id}" aria-label="Quiz: ${esc(L.quiz.title || L.title)}">Quiz</a>` : ''}</div></li>`;
   }).join('')}</ul></section>`).join('')}</div>${done ? how : ''}`;
 }
 

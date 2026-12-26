@@ -209,7 +209,7 @@ const LESSONS = {
     quiz: { level: 'family', pool: ['a330', 'a350', 'b767', 'b777', 'b787'], n: 20 },
   },
   quads: {
-    title: 'Four engines and three: 747, A340, A380, DC-10, MD-11', time: '8 min',
+    title: 'More than two engines: 747, A340, A380, DC-10, MD-11', time: '8 min',
     intro: 'Count more than two engines and you’re choosing among four families: 747, A340, A380 and the DC-10/MD-11 trijets (plus the little BAe 146 from Stage 1). One look at the upper deck or the tail usually settles it.',
     blocks: [
       { k: 'gallery', fams: ['b747', 'a340', 'a380', 'tri'] },
