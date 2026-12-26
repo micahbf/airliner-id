@@ -42,6 +42,12 @@ function parseSave(text) {
 const famOf = t => TYPES[t].fam;
 const labelOf = (level, t) => level === 'type' ? t : level === 'family' ? famOf(t) : level === 'maker' ? FAMILIES[famOf(t)].maker : FAMILIES[famOf(t)].bin;
 const nameOf = (level, l) => level === 'type' ? TYPES[l].name : level === 'family' ? FAMILIES[l].name : level === 'maker' ? l : BINS[l].name;
+// what to look for on this particular type, at the level the question was asked
+const tellsFor = (level, t) => {
+  if (level === 'type') return TYPES[t].tells;
+  const f = famOf(t), src = { maker: MAKERTELLS, bin: BINTELLS }[level], own = src && (src[t] || src[f]), sw = TELLSWAPS[t];
+  return own || FAMILIES[f].tells.map((x, i) => sw && sw[0] === i ? sw[1] : x);
+};
 const pairTip = (a, b) => PAIRS[[a, b].sort().join('|')];
 const quizzable = t => (BYTYPE[t] || []).filter(p => !p.nq);
 const heroOf = t => (BYTYPE[t] || []).find(p => p.hero) || (BYTYPE[t] || [])[0];
@@ -434,19 +440,18 @@ function answer(o) {
   rec(Q.level, c.label, ok); S.ph[c.photo.id] = ok ? 1 : 0; save();
   document.querySelectorAll('#ch button').forEach(b => { b.disabled = true; if (b.dataset.o === c.label) b.classList.add('right'); else if (b.dataset.o === o) b.classList.add('wrong'); });
   const t = c.photo.t, fam = famOf(t);
-  const tells = Q.level === 'type' ? TYPES[t].tells : Q.level === 'maker' ? (MAKERTELLS[FAMILIES[fam].maker] || FAMILIES[fam].tells) : FAMILIES[fam].tells;
+  const tells = tellsFor(Q.level, t);
   let vs = '', cmp = '';
   if (!ok) {
     const tip = Q.level === 'type' ? (pairTip(o, c.label) || (famOf(o) !== fam ? pairTip(famOf(o), fam) : '')) : Q.level === 'family' ? pairTip(o, c.label) : '';
     vs = tip ? `<div class="vs"><b>${esc(nameOf(Q.level, c.label))} vs ${esc(nameOf(Q.level, o))}:</b> ${md(tip)}</div>` : '';
     // show what the wrong answer actually looks like
     const other = Q.level === 'type' ? heroOf(o) : Q.level === 'family' ? heroFam(o) : null;
-    const oTells = Q.level === 'type' ? TYPES[o].tells : Q.level === 'family' ? FAMILIES[o].tells : null;
+    const oTells = other && tellsFor(Q.level, other.t);
     if (other && other.id !== c.photo.id) cmp = `<div class="cmpbox"><h3>For comparison: this is ${esc(nameOf(Q.level, o))}</h3><div class="pair"><figure>${img(c.photo, '')}<figcaption><b>This photo: ${esc(nameOf(Q.level, c.label))}</b></figcaption></figure><figure>${img(other, '')}<figcaption><b>${esc(nameOf(Q.level, o))}</b>${oTells ? `<ul>${oTells.slice(0, 3).map(x => `<li>${md(x)}</li>`).join('')}</ul>` : ''}</figcaption></figure></div></div>`;
   }
   const full = `${TYPES[t].name} · ${FAMILIES[fam].name}`;
-  const binNote = Q.level === 'bin' ? `<p style="margin:6px 0 0">${md(BINS[c.label].tip)}</p>` : '';
-  document.getElementById('fb').innerHTML = `<div class="fb"><div class="verdict ${ok ? 'ok' : 'no'}">${ok ? 'Correct' : 'Not quite'}</div><h3><a href="#type-${t}" target="_blank">${esc(full)}</a></h3>${binNote}
+  document.getElementById('fb').innerHTML = `<div class="fb"><div class="verdict ${ok ? 'ok' : 'no'}">${ok ? 'Correct' : 'Not quite'}</div><h3><a href="#type-${t}" target="_blank">${esc(full)}</a></h3>
   <div style="margin-top:8px;font-weight:600">Where to look</div><ul>${tells.map(x => `<li>${md(x)}</li>`).join('')}</ul>${vs}
   <div class="row"><button class="btn" id="nx">${Q.i + 1 >= Q.n ? 'See results' : 'Next'} <kbd style="font:600 12px Barlow;opacity:.8">Enter</kbd></button></div></div>`;
   document.getElementById('cmp').innerHTML = cmp;

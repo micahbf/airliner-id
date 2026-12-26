@@ -35,11 +35,80 @@ const WINGTIPS = {
   folding: 'A hinged tip that folds up on the ground: the new 777-9 only.',
 };
 
-// What separates the manufacturers (used in feedback for "Who built it?")
-const MAKERTELLS = {
-  Airbus: ['Blunt, rounded nose; six cockpit windows whose bottom edge runs level', 'Last side window has its top-rear corner clipped (A320/A330/A340)', 'Round engine nacelles hanging clear below the wing', 'Only a small fillet at the base of the fin', 'Exceptions: the small **A220** (four cockpit windows; designed by Bombardier) and the **A350** (black mask, big curved panes)'],
-  Boeing: ['Pointed nose; the bottom edge of the side cockpit windows kinks up into a V', 'The 787 is the exception: smooth nose, four cockpit windows', '737s sit low on short gear; their fin has a long dorsal fillet', '777 tail cone ends in a vertical blade'],
-};
+// Quiz feedback is about the plane in the photo only: no rules it breaks, no other families' features.
+// It must also only remind: every cue has to be taught in or before the lesson whose quiz shows it
+// (BINTELLS: "shape"; MAKERTELLS: "noses" and "maker2"; family and type tells: that family's or type's lesson).
+// "Who built it?": what gives the maker away on this plane. Keyed by type where variants differ, else by family.
+// Families of the other makers use their own tells.
+const MAKERTELLS = (() => {
+  const a320 = ['Blunt, rounded nose; six cockpit windows whose bottom edge runs **level**', 'The last side window has its **top-rear corner clipped** off'];
+  const a320fin = 'Only a short, small fillet at the base of the fin';
+  const ceo = [...a320, 'Round engine nacelles hanging clear below the wing', a320fin], neo = [...a320, 'Round nacelles hanging clear below the wing, with a plain, smooth exhaust edge', a320fin];
+  const a330 = ['Blunt, rounded nose; six cockpit windows whose bottom edge runs **level**', 'The last side window has its **top-rear corner clipped** off'];
+  const b737 = ['Long, pointed nose; the bottom edge of the side cockpit windows **kinks up into a V**', 'A long dorsal fillet runs forward along the spine from the fin', 'Sits **low** on short gear'];
+  const b767 = ['Pointed nose; the bottom edge of the side cockpit windows **kinks up into a V**'];
+  const b777 = ['Tail cone ends in a flat, vertical **knife-edge blade**', 'The bottom edge of the side cockpit windows **kinks up into a V**'];
+  const plain777 = [...b777, 'Plain wingtips with no winglet'], raked777 = [...b777, 'Raked wingtips with no winglet'];
+  const classic = [...b737, 'Engines strongly **flat-bottomed** to clear the ground'], ng = [...b737, 'Engines still slightly **flat underneath**'], max = [...b737, '**Sawtooth** edges on the engine exhausts', 'Split winglets: one blade up, one down'];
+  return {
+    a220: ['Only **four** cockpit windows, with zig-zag lower edges', 'Small winglets canted up and out', 'It was designed by Bombardier, so it doesn’t share the usual Airbus nose: learn this one on its own'],
+    a320f: ceo, a320neo: neo, a321neo: neo,
+    a330: [...a330, 'Small winglets canted up and out'],
+    a330neo: [...a330, 'Usually a black “mask” painted around the cockpit windows', 'Big curved sharklets on the wingtips', 'Engines have a plain, smooth exhaust edge'],
+    a340: [...a330, 'Small winglets canted up and out', 'Engines have a plain, smooth exhaust edge'],
+    a350: ['Black “mask” painted around **six large, curved cockpit panes**', 'The wing curls smoothly up into the tip', 'Engines have a **plain** exhaust edge, with no sawtooth'],
+    a380: ['Two full-length decks of windows, nose to tail', 'Bulbous, rounded nose', 'Small fences at the wingtips, pointing up **and** down'],
+    'b737-300': classic, 'b737-400': classic, 'b737-500': classic, b737: ng, b737max7: max, b737max8: max, b737max9: max, b737max10: max,
+    b747: ['The **hump**: an upper deck over the front of the fuselage only', 'Pointed nose under the hump', 'Winglets canted up and out'],
+    'b747-8': ['The **hump**: an upper deck over the front of the fuselage only', 'Pointed nose under the hump', 'Raked wingtips with no winglet', '**Sawtooth** edges on the engine exhausts'],
+    b757: [...b767, 'Wingtips are plain, or carry tall blended winglets'],
+    b767: [...b767, 'Wingtips are plain, or carry tall blended winglets'],
+    'b767-400': [...b767, 'Raked wingtips with no winglet'],
+    b777: plain777, 'b777-300er': raked777, b777f: raked777, 'b777-9': [...b777, 'Raked wingtips that **fold up** on the ground'],
+    b787: ['Smooth, rounded nose with only **four** cockpit windows', '**Sawtooth** chevrons on the engine nacelles', 'Raked wingtips with no winglet'],
+  };
+})();
+
+// Some family tells list every variant ("fences or sharklets", "Classic… NG… MAX…"). In feedback, where the type is
+// known, swap that line for the one that is true of the photo. type: [index into the family's tells, text]
+const TELLSWAPS = (() => {
+  const ceo = [3, 'Wingtips: small arrowhead fences, or tall curved sharklets on later aircraft'], neo = [3, 'Tall curved sharklets on the wingtips; huge engines'];
+  const a330 = [1, 'Small canted winglets; no black mask around the cockpit windows'];
+  const trent = [3, 'Big Trent 500 engines, far fatter than the CFM56s on the A340-300'];
+  const classic = [4, 'Engines strongly flat-bottomed'], ng = [4, 'Engines rounded but still flat underneath'], max = [4, 'Round engines with sawtooth exhaust edges; split winglets'];
+  const old767 = [3, 'Wingtips plain, or with tall blended retrofit winglets'];
+  const plain = [3, 'Long wings with plain tips and no winglet'], raked = [3, 'Long wings with raked tips and no winglet'];
+  const e1 = [3, 'Upturned winglets'], e2 = [3, 'Long raked tips with no winglet; huge engines'];
+  const flat = [3, 'No real dorsal fillet; flat-ended tail cone'];
+  return {
+    a319: ceo, a320: ceo, a321: ceo, a320neo: neo, a321neo: neo,
+    'a330-200': a330, 'a330-300': a330, a330neo: [1, 'Big curved sharklets, and usually a black “mask” around the cockpit windows'],
+    'a340-300': [3, 'Four slim CFM56 engines'], 'a340-500': trent, 'a340-600': trent,
+    'b737-300': classic, 'b737-400': classic, 'b737-500': classic, 'b737-700': ng, 'b737-800': ng, 'b737-900': ng, b737max7: max, b737max8: max, b737max9: max, b737max10: max,
+    'b767-200': [3, 'Plain wingtips'], 'b767-300': old767, 'b767-400': [3, 'Raked wingtips with no winglet'],
+    'b777-200': plain, 'b777-300': plain, 'b777-300er': raked, b777f: raked, 'b777-9': [3, 'Long wings with folding raked tips and no winglet'],
+    b717: flat,
+    md11: [2, 'A third main gear leg on the centreline'], dc10: [2, 'A centreline main gear leg on the -30 and -40; none on the -10'],
+    e170: e1, e175: e1, e190: e1, e195: e1, e190e2: e2, e195e2: e2,
+  };
+})();
+
+// "Which engine layout?": why this family (or type, where it differs) belongs in its group.
+const BINTELLS = (() => {
+  const under = 'One engine under each wing', slim = '**Single aisle**: a door reaches about half way up the side of the body', deep = '**Twin aisle**: a door fills only about a third of the body height';
+  const narrow = [under, slim, 'Two wheels on each main leg'], wide4 = [under, deep, 'Main legs end in **four-wheel bogies**'], wide6 = [under, deep, 'Main legs end in **six-wheel bogies**'];
+  const quad = ['**Four** engines: two under each wing'], rear = ['Both engines sit on the **rear fuselage**, with nothing under the wing', 'T-tail: the tailplane sits on top of the fin'];
+  const prop = ['**Propellers**, one on each side', 'High wing and a T-tail'];
+  return {
+    a220: narrow, a320f: narrow, b737: narrow, ejet: narrow, c919: narrow, ssj: narrow,
+    b757: [under, slim, 'It stands on four-wheel bogies, but when the gear and the body disagree, **trust the body**'],
+    a330: wide4, a350: wide4, 'a350-1000': wide6, b767: wide4, b777: wide6, b787: wide4,
+    a340: quad, a380: quad, b747: quad, bae146: ['**Four** small jet engines, two on each side', 'High wing and a T-tail, but no propellers'],
+    md: rear, erj: rear, crj: rear, fokker: rear, arj21: rear,
+    tri: ['One engine under each wing', 'A **third** built into the base of the fin'],
+    atr: prop, dash8: prop,
+  };
+})();
 
 const HOW = [
   ['Learn where to look', 'Each lesson teaches a few decisive features with annotated photos, to-scale side profiles and comparison tables. **Quick checks** inside the lesson make you retrieve what you just read.'],

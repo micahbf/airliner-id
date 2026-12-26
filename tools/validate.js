@@ -3,12 +3,16 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const site = path.join(__dirname, '..', 'site');
 const ctx = {}; vm.createContext(ctx);
 for (const f of ['data.js', 'drawings.js', 'lessons.js']) vm.runInContext(fs.readFileSync(path.join(site, f), 'utf8').replace(/^const (\w+)/gm, 'var $1'), ctx);
-const { BINS, FAMILIES, TYPES, PAIRS, PROFILES, SPOTS, STAGES, LESSONS, HOME_HERO, DRAWINGS } = ctx;
+const { BINS, FAMILIES, TYPES, PAIRS, PROFILES, SPOTS, STAGES, LESSONS, HOME_HERO, DRAWINGS, MAKERTELLS, TELLSWAPS, BINTELLS } = ctx;
 const PHOTOS = JSON.parse(fs.readFileSync(path.join(site, 'photos.json'), 'utf8'));
 const BYID = Object.fromEntries(PHOTOS.map(p => [p.id, p]));
 const err = [], warn = [];
 const isKey = k => TYPES[k] || FAMILIES[k];
 for (const [f, F] of Object.entries(FAMILIES)) { if (!BINS[F.bin]) err.push(`family ${f}: bad bin`); if (F.hero && !TYPES[F.hero]) err.push(`family ${f}: bad hero`); }
+// quiz feedback text
+for (const [f, F] of Object.entries(FAMILIES)) { if (!BINTELLS[f]) err.push(`family ${f}: no BINTELLS`); if (['Airbus', 'Boeing'].includes(F.maker) && !MAKERTELLS[f]) err.push(`family ${f}: no MAKERTELLS`); }
+for (const k of Object.keys(MAKERTELLS)) if (!isKey(k)) err.push(`MAKERTELLS ${k}: unknown key`);
+for (const [t, [i]] of Object.entries(TELLSWAPS)) if (!TYPES[t] || !FAMILIES[TYPES[t].fam].tells[i]) err.push(`TELLSWAPS ${t}: bad type or index`);
 for (const [t, T] of Object.entries(TYPES)) {
   if (!FAMILIES[T.fam]) err.push(`type ${t}: bad fam`);
   if (!PROFILES[t]) err.push(`type ${t}: no profile`);

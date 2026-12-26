@@ -177,11 +177,12 @@ const LESSONS = {
     title: 'Big twins: 767, 777, 787, A330, A350', time: '12 min',
     intro: 'Five widebody twin families — the hardest family-level split. Work through them in a fixed order: wheels, then nose, then wingtips, then engines.',
     blocks: [
+      { k: 'gallery', fams: ['b767', 'b777', 'b787', 'a330', 'a350'] },
       { k: 'spot', id: 'b777-300er-11', cap: 'Boeing 777-300ER' },
       { k: 'spot', id: 'b787-9-13', cap: 'Boeing 787-9' },
       { k: 'spot', id: 'a350-1000-05', cap: 'Airbus A350-1000' },
       { k: 'flow', title: 'Widebody twin decision order', steps: [
-        ['Wheels', 'Six per bogie: **777** (or the longer A350, the -1000). Four: 767, 787, A330, most A350s.'],
+        ['Wheels', 'Six per bogie: **777** (or the longer A350, the -1000). Four: 767, 787, A330, most A350s. In the air with the gear down, 767 bogies tilt **nose-down**; the A330’s tilt back.'],
         ['Nose', 'Smooth, four windows: **787**. Pointed with the V window edge: **767** or **777**. Blunt with level windows: **A330**. A black mask: **A350** — or an A330neo (see below).'],
         ['Wingtips', 'Canted winglets: the original A330. Curled: A350; a separate curved sharklet: A330neo. Raked, no winglet: 787, most 777s you’ll see, and the longest 767. Tall blended winglets: many 767s. Plain: older 777s and 767s.'],
         ['Engines', 'Sawtooth chevrons: **787**. The biggest engines on any twin: **777**.'],
@@ -223,7 +224,7 @@ const LESSONS = {
     intro: 'Engines on the tail and a T-tail narrow it to five families: CRJ, ERJ, Fokker 70/100, the MD-80/90/717 line and the Chinese C909 (originally the ARJ21). Girth, wingtips and the tail cone split them.',
     blocks: [
       { k: 'spot', id: 'crj900-02', cap: 'Bombardier CRJ900' },
-      { k: 'gallery', fams: ['erj', 'md', 'fokker', 'arj21'] },
+      { k: 'gallery', fams: ['crj', 'erj', 'md', 'fokker', 'arj21'] },
       { k: 'flow', title: 'Rear-engine decision order', steps: [
         ['How fat?', '(“Four-abreast” means four seats per row — in a photo, a thin tube with small windows.) Thin four-abreast pencil: **CRJ**. Even thinner three-abreast tube with a drooping nose: **ERJ**. Fat five-abreast body: the **Douglas** jets (McDonnell Douglas’s MD-80/90 and its last design, which Boeing sold as the 717), the **Fokker** or the **C909**.' ],
         ['Winglets?', 'Every CRJ and the C909 have them. ERJs (except the 145XR), Fokkers and Douglas jets don’t.'],
@@ -242,7 +243,7 @@ const LESSONS = {
     title: 'Turboprops: ATR vs Dash 8', time: '6 min',
     intro: 'Both are high-wing, T-tail twin turboprops. Two features always separate them: where the main gear goes, and how many cockpit windows there are.',
     blocks: [
-      { k: 'gallery', fams: ['atr', 'dash8'] },
+      { k: 'gallery', fams: ['atr', 'dash8', 'bae146'] },
       { k: 'tells', items: [
         ['Main gear', 'Dash 8: long legs that fold up into the **engine nacelles**. ATR: short gear tucked into **pods on the lower fuselage**.'],
         ['Cockpit windows', 'ATR: **six**, around a short, blunt nose. Dash 8: **four**, on a longer, pointed nose.'],
@@ -423,10 +424,10 @@ const LESSONS = {
       { k: 'pair', a: 'b747-400-12', b: 'b747-8-13', ta: 'b747-400', tb: 'b747-8', ca: '**747-400**: canted winglets, smooth exhausts.', cb: '**747-8**: raked tips with no winglet, sawtooth GEnx exhausts.' },
       { k: 'profiles', types: ['b757-200', 'b757-300', 'b767-200', 'b767-300', 'b767-400'] },
       { k: 'tells', items: [
-        ['757-200 vs -300', 'The -300 is 7 m longer, stretched both ahead of and behind the wing, and has four doors **and** overwing exits. It looks absurdly long.'],
+        ['757-200 vs -300', 'The -300 is 7 m longer, stretched both ahead of and behind the wing, and has four doors **and** overwing exits. It looks absurdly long. The -200 has either overwing exits or a small door behind the wing, not four full doors plus exits.'],
         ['767-200', 'Short and stubby for a widebody (48.5 m). Most survivors are freighters.'],
         ['767-300 / -300ER', 'The common length (54.9 m); often with tall blended winglets. The windowless -300F freighter is everywhere.'],
-        ['767-400ER', 'Long (61.4 m) with raked tips and no winglet, a door ahead of the wing and a small exit behind it. Only Delta and United fly it.'],
+        ['767-400ER', 'Long (61.4 m) with raked tips and no winglet, a door ahead of the wing and a small exit behind it. No overwing exits, and longer gear legs. Only Delta and United fly it.'],
       ] },
       { k: 'check', id: 'b767-400-07', t: 'b767-400', q: 'Which 767?', opts: ['b767-200', 'b767-300', 'b767-400'], ans: 'b767-400', why: 'A **767-400ER**: long, with raked wingtips.' },
       { k: 'check', id: 'b747-8-09', t: 'b747-8', q: 'Which 747?', opts: ['b747-400', 'b747-8'], ans: 'b747-8', why: 'A **747-8**: no winglets — raked tips — and sawtooth engine exhausts.' },
@@ -444,7 +445,7 @@ const LESSONS = {
         ['MD-90', 'Slightly longer than the MD-80, with big round V2500 engines. Out of airline service since 2020, but common in photos.'],
         ['717', 'Short body with fat, round BR715 engines. Delta and Hawaiian are the main operators.'],
       ] },
-      { k: 'pair', a: 'dc10-01', b: 'md11-07', ta: 'dc10', tb: 'md11', ca: '**DC-10**: plain wingtips.', cb: '**MD-11**: winglets above and below the tip; 6 m longer.' },
+      { k: 'pair', a: 'dc10-01', b: 'md11-07', ta: 'dc10', tb: 'md11', ca: '**DC-10**: plain wingtips. The -30 and -40 have a centreline main gear leg; the -10 doesn’t.', cb: '**MD-11**: winglets above and below the tip; 6 m longer, with a smaller tailplane.' },
       { k: 'check', id: 'md90-01', t: 'md90', q: 'Which type?', opts: ['md80', 'md90', 'b717'], ans: 'md90', why: 'An **MD-90**: a long body with big round engines.' },
       { k: 'check', id: 'md11-06', t: 'md11', q: 'DC-10 or MD-11?', opts: ['dc10', 'md11'], ans: 'md11', why: 'An **MD-11**: look for the winglets.' },
     ],
@@ -459,7 +460,7 @@ const LESSONS = {
       { k: 'flow', title: 'E-Jet decision order', steps: [
         ['E1 or E2?', 'Upturned winglets and modest CF34 engines: **E1**. Long raked tips with no winglet and huge geared-fan engines on taller, levered gear: **E2**.'],
         ['Overwing exits?', 'None: **E170/E175**. One per side: **E190**, **E195** or **E190-E2**. Two per side: **E195-E2**.'],
-        ['Fine length', 'E170 vs E175: about 18 vs 20 cabin windows per side. E190 vs E195: the E195 has about one more window ahead of the exit.'],
+        ['Fine length', 'E170 vs E175: about 18 vs 20 cabin windows per side; E175s built since 2014 have a bigger winglet, canted outward. E190 vs E195: the E195 has about one more window ahead of the exit.'],
       ] },
       { k: 'compare', types: ['e170', 'e175', 'e190', 'e195', 'e190e2', 'e195e2'], fields: ['len', 'doors', 'engines', 'wingtip'] },
       { k: 'pair', a: 'e190-07', b: 'e190e2-02', ta: 'e190', tb: 'e190e2', ca: '**E190**: upturned winglet, CF34 engines.', cb: '**E190-E2**: huge geared-fan engines on taller gear (and, at the wing end, long raked tips with no winglet).' },
