@@ -8,7 +8,7 @@ Centimetres, SVG y (down), ground at y = 0. Paths are relative `M l z`.
 
 - `S[type]` side view, nose left. `L` length, `b` body, `l` faint lines, `e` engines, `v` near wing with `vp` pylons, `vc` flap-track fairings and `vo` root line, `h` tailplane, `r` rear engines (wing drawn over them), `g` cockpit glass, `n`/`m` nose/main wheels `[x, r]`, `w` windows `"x,y;..."` with `ws` [stroke width, height], `wy` window-row height, `y` [belly, crown, top, wingtip], `p` propeller `[x, height, radius]`. Door boxes are `[centre height, width, height]`: `dd` doors, `do` overwing exits, `du` upper deck, `dx` exceptions keyed by position. Door positions come from `PROFILES` in `data.js`.
 - `F[key]` front view, right half only: `s` half-span, `h` height, `o` fill, `l` lines, `e`/`el` engines, `t`/`to` wingtip, `tf` folded wingtip.
-- `G[key]` from below, nose left: `o` outline, `t` tyres `[x, y, length, width]`, `leg` landing-gear lines for the side view. `G.raked` is the 787-10 from above.
+- `G[key]` from below, nose left: `o` outline, `t` tyres `[x, y, length, width]`. `G.raked` is the 787-10 from above.
 
 ## Sources
 
@@ -27,6 +27,7 @@ The source files are the manufacturers' copyright and are not in the repo.
 - Window rows are evenly spaced or borrowed for the 737-700/800/900, A220, C919, Dash 8-100/300, E175 and Fokker 70; read off photos for the CRJ1000, ERJ-135, E190 and Dash 8-100.
 - Wings of stretched and shortened models are the base model's, moved to fit. ATR, Dash 8 and Avro RJ wings are still faint lines only.
 - Gear-door bumps are smoothed off the belly line.
+- Landing-gear legs, braces and doors in side views are drawn by `gearLeg` in `app.js` from the wheel positions: realistic in form, not traced per type.
 - Dash 8 wheels, some ground clearances, and the A340 centre leg position are approximate.
 
 ## Regenerating

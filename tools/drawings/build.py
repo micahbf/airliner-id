@@ -179,16 +179,9 @@ if __name__=='__main__':
         if k=='b747-400': U+=[Polygon([(20.9,3*q),(23.9,6.3*q),(29.55,12.6*q),(31.7,15*q),(40.1,15*q),(39.0,12.97*q),(36.0,3.2*q)]) for q in(-1,1)]
         g=unary_union(U).buffer(.02).intersection(B)
         G[k]=dict(xc=round(xc*100),h=round(h*100),o=''.join(seg(smp(np.array(p.exterior.coords),.02),1) for p in polys(g) if p.area>2),t=[[round(v*100) for v in t] for t in TY[k]])
-    # real leg geometry, side view
-    for k,n,v,sc,bx in(('a320','Airbus_A320_WTF-May-2012',1,.001,(16.3,0,19.2,1.8)),('b787-10','78710',1,.0254,(32.75,0,35.95,3.35)),('b777-300er','7773er',1,LEN['7773er']/np.ptp(np.vstack(raw('7773er',0))[:,0]),(34.4,0,40.2,2.95))):
-        R=merge([p*sc for p in raw(n,v)]); C=[]
-        for l in R:
-            w,hh=np.ptp(l[:,0]),np.ptp(l[:,1])
-            if .95<w<1.7 and abs(w/hh-1)<.06 and len(l)>8: C.append((l.max(0)+l.min(0))/2)
-        lo=min(c[1] for c in C); C=sorted([c for c in C if c[1]<lo+.3],key=lambda c:c[0]); m=A[k]['main']; print(k,'circles',[tuple(np.round(c,2)) for c in C],m)
-        C=C[-len(m):] if k!='a320' else [C[-1]]
-        off=np.array([m[0][0],m[0][1]])-C[0]; Q=clip([l+off for l in R],box(*bx)); Q=[l for l in Q if not(len(l)<=4 and np.ptp(l[:,0])>1.9 and np.ptp(l[:,1])<.12) and not (len(l)<=2 and np.ptp(l[:,0])<.02 and l[:,1].min()<.03)]
-        G[k]['leg']=lines(merge(Q),.01,.05); G[k]['bx']=[round(v*100) for v in bx]
+    # axles of one leg share a tyre size; 777-200/-300 sheets show the hub, not the 50-inch tyre
+    for t,r in {'a350-900':70,'a350-1000':64,'a340-300':72,'b777-200':64,'b777-300':64}.items(): S[t]['m']=[[x,r] for x,_ in S[t]['m']]
+    S['a340-600']['b']=S['a340-600']['b'].replace('-23-18-17-6-12-1-41 10-30 17','-123 2')   # hump beside the main leg
     g=re.findall(r'M[^M]+',S['atr72']['g']); S['atr72']['g']=''.join(p for p in g if int(re.match(r'M-?\d+(-?\d+)',p.replace(' ','')) .group(1) if 0 else re.findall(r'-?\d+',p)[1])<-228)
     f=F['tri']; f['l']=''.join(p for p in re.findall('M[^M]+',f['l']) if not re.match(r'M53[235]-(157|220|345)l',p))+'M522-338V-66M544-336V-66'   # solid gear legs for the hidden-line dashes
     f=F['rear']; f['l']=f['l'].replace('M1225-198l23 0','')   # dimension tick beyond the wingtip

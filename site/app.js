@@ -180,17 +180,45 @@ const lookalikes = t => {
 // Everything is drawn in pale blue; orange marks only the thing being taught.
 const typeOfDrawing = t => DRAWINGS.S[t];
 const circ = (x, y, r, cls) => `<circle cx="${x}" cy="${y}" r="${r}" class="${cls}"/>`;
-const wheel = ([x, r], cls = 'b-tyre') => circ(x, -r, r, cls) + circ(x, -r, Math.round(r * 0.45), 'b-hub');
+const wheel = ([x, r], hot) => circ(x, -r, r, hot ? 'b-hot' : 'b-tyre') + circ(x, -r, Math.round(r * 0.52), hot ? 'b-hotrim' : 'b-rim') + circ(x, -r, Math.round(r * 0.17), hot ? 'b-hothub' : 'b-hub');
 const barHTML = (w, m = 10) => `<div class="bp-bar" style="width:${(m * 100 / w * 100).toFixed(2)}%"><span>${m} m</span></div>`;
 
 // The near wing with its pylons and flap-track fairings; drawn over the body.
 const wingPaths = d => (d.vp ? `<path d="${d.vp}" class="b-pylon"/>` : '') + (d.v ? `<path d="${d.v}" class="b-wing"/>` : '') + (d.vo ? `<path d="${d.vo}" class="b-line"/>` : '') + (d.vc ? `<path d="${d.vc}" class="b-can"/>` : '');
+// Landing gear, simplified from real legs: a cylinder with a thinner piston sliding out of it, torque links behind,
+// a brace, a door, and one beam joining the axles. Heights are above the ground.
+const poly = (pts, cls) => `<path d="M${pts.map(([x, h]) => `${Math.round(x)} ${Math.round(-h)}`).join('L')}z" class="${cls}"/>`;
+const bar = (x0, h0, x1, h1, w, cls) => { const l = Math.hypot(x1 - x0, h1 - h0), a = (h1 - h0) / l * w / 2, b = (x1 - x0) / l * w / 2;
+  return poly([[x0 - a, h0 + b], [x1 - a, h1 + b], [x1 + a, h1 - b], [x0 + a, h0 - b]], cls); };
+// The main wheels, sorted into legs: 747 2+2, A380 2+3, A340-500/600 2 + the centre leg. Only the first hangs from the wing.
+const mainLegs = d => { const m = d.m, n = m.length, cut = n > 3 ? 2 : n === 3 && m[1][0] - m[0][0] > 1.5 * (m[2][0] - m[1][0]) ? 2 : n; return [m.slice(0, cut), m.slice(cut)].filter(q => q.length); };
+// Height of the wing's lower edge at x, or 0 if there is no wing there.
+const wingUnder = (d, x) => { let lo = 0;
+  (d.v || '').split('M').filter(Boolean).forEach(p => { const n = p.match(/-?\d+(\.\d+)?/g).map(Number), q = [[n[0], n[1]]];
+    for (let i = 2; i < n.length - 1; i += 2) q.push([q[q.length - 1][0] + n[i], q[q.length - 1][1] + n[i + 1]]);
+    q.forEach(([x0, y0], i) => { const [x1, y1] = q[(i + 1) % q.length]; if ((x0 <= x) !== (x1 <= x)) { const h = -(y0 + (y1 - y0) * (x - x0) / (x1 - x0)); if (!lo || h < lo) lo = h; } }); });
+  return lo; };
+function gearLeg(ws, top, o = {}) {
+  const r = ws[0][1], x = ws.reduce((a, w) => a + w[0], 0) / ws.length, X = x + (o.rake || 0) * (top - r), at = h => x + (X - x) * (h - r) / (top - r);
+  const c = o.hot ? 'b-hotleg' : 'b-leg', w = r * (o.nose ? 0.42 : 0.5), mid = Math.max(r * 1.25, r + (top - r) * (o.nose ? 0.42 : 0.36));
+  let s = bar(at(mid + (top - mid) * 0.15), mid + (top - mid) * 0.15, X + (o.nose ? 1 : -1) * Math.min((top - mid) * 0.75, r * 2.2), top, r * 0.17, c);   // brace
+const kx = at(mid) + w * 1.15, kh = (mid + r) / 2 + r * 0.1;                                  // torque links: a hinged V
+  s += bar(at(mid) + w * 0.3, mid + r * 0.12, kx, kh, r * 0.13, c) + bar(kx, kh, x + w * 0.2, r * 1.05, r * 0.13, c);
+  s += bar(x, r * 0.9, at(mid), mid, w * 0.6, c) + bar(at(mid), mid, X, top, w, c);
+  if (ws.length > 1) s += bar(ws[0][0], r, ws[ws.length - 1][0], r, r * 0.4, c);
+  if (o.door) { const b = Math.max(2 * r * 0.96, mid), t = top; if (t - b > r * 0.3) s += poly([[X - r * 0.75, t], [X + r * 0.75, t], [at(b) + r * 0.5, b], [at(b) - r * 0.36, b]], 'b-gdoor'); }
+  return s;
+}
+const noseGear = d => { const belly = d.y[0], [x, r] = d.n[0], gap = belly - r;
+  return gearLeg(d.n, belly + 45, { nose: 1, rake: 0.08 }) + (gap > r * 1.8 ? poly([[x + r * 0.1, belly + 40], [x + r * 2.3, belly + 40], [x + r * 2.1, belly - gap * 0.3], [x + r * 0.35, belly - gap * 0.36]], 'b-gdoor') : ''); };
+const bodyGear = (d, hot) => mainLegs(d).slice(d.v ? 1 : 0).map(ws => gearLeg(ws, d.y[0] + 45, { hot })).join('');       // comes out of the belly
+const wingGear = (d, hot) => { if (!d.v) return ''; const ws = mainLegs(d)[0], x = ws.reduce((a, w) => a + w[0], 0) / ws.length, cap = d.y[0] + (d.y[1] - d.y[0]) * 0.45;
+  return gearLeg(ws, Math.min(cap, (wingUnder(d, x) || cap) + 15), { hot, door: 1, rake: -0.04 }); };                     // hangs from the wing, in front of the body
 // A side view. o.eng: highlight the engines; o.doors: outline the doors and exits from PROFILES.
 function sideView(t, o = {}) {
   const d = typeOfDrawing(t), P = PROFILES[t];
   const highWing = d.p && d.y[0] < 85 && !/^atr/.test(t);           // Dash 8: the legs hang from the nacelles
-  const strut = ([x, r], top) => `<path d="M${x} ${-r}V${-top}" class="b-strut"/>`;
-  let s = d.n.map(w => strut(w, d.y[0] + 40)).join('') + (highWing ? '' : d.m.map(w => strut(w, d.y[0] + 40)).join(''));
+  let s = noseGear(d) + (highWing ? '' : bodyGear(d));
   s += `<path d="${d.b}" class="b-body"/><path d="${d.l}" class="b-line"/>`;
   let win = '';
   if (d.w) win = `<path d="${d.w.split(';').map(q => { const [x, y] = q.split(',').map(Number); return `M${x} ${y - d.ws[1] / 2}v${d.ws[1]}`; }).join('')}" class="b-win" style="stroke-width:${d.ws[0]}"/>`;
@@ -204,14 +232,16 @@ function sideView(t, o = {}) {
       + (P.plug || []).map(x => box(x, (P.ow || []).length === 1 && Math.abs(x - P.ow[0]) < 1.5 ? d.do : (d.dx || {})[x] || d.dd, 'b-plug')).join('');
   }
   if (!highWing) s += doors;
+  s += wingGear(d);
   if (d.h) s += `<path d="${d.h}" class="b-wing"/>`;
   const eng = d.e.map(e => `<path d="${e}" class="${o.eng ? 'b-hot' : 'b-eng'}"/>`).join('');
   if (d.r) s += eng;                                                // rear engines sit inboard of the wingtip, so the wing goes over them
   if (d.v) s += wingPaths(d) + `<g class="b-ghost">${win}</g><g class="b-ghost2">${highWing ? '' : doors}</g>`;   // windows and doors show faintly through the wing
+  if (highWing) s += gearLeg(d.m, 260, { rake: 0.06 });
   if (!d.r) s += eng;
   if (d.p) { const [x, y, R] = d.p, c = o.eng ? 'b-hot' : 'b-blade';
     s += `<path d="M${x} ${-y}c-14-40-12-${Math.round(R * 0.7)} 2-${R}c14 ${Math.round(R * 0.3)} 14 ${R - 40}-2 ${R}zM${x} ${-y}c-14 40-12 ${Math.round(R * 0.7)} 2 ${R}c14-${Math.round(R * 0.3)} 14-${R - 40}-2-${R}z" class="${c}"/>`; }
-  if (highWing) s += doors + d.m.map(w => strut(w, 205)).join('');   // drawn over the nacelle that would hide them
+  if (highWing) s += doors;                                         // drawn over the nacelle that would hide them
   return s + d.n.map(w => wheel(w)).join('') + d.m.map(w => wheel(w)).join('');
 }
 // A front view: drawings.js holds the right half, mirrored here.
@@ -260,7 +290,7 @@ const gearSVG = (t, label) => {
   const xs = [...new Set(g.t.map(q => q[0]))], yt = Math.min(...g.t.map(q => q[1]));
   return svg([x0, -sideH, W, sideH + 90 + 2 * h], `${label}: from the side, and from below`,
     `<clipPath id="${id}a"><rect x="${x0}" y="${-sideH}" width="${W}" height="${sideH + 20}"/></clipPath><clipPath id="${id}b"><rect x="${x0}" y="${-h}" width="${W}" height="${2 * h}"/></clipPath>
-    <g clip-path="url(#${id}a)">${ground(x0, x0 + W)}<path d="${S.b}" class="b-body"/><path d="${S.l}" class="b-line"/>${wingPaths(S)}${S.e.map(e => `<path d="${e}" class="b-eng"/>`).join('')}${S.m.map(([x, r]) => circ(x, -r, r, 'b-hot')).join('')}<path d="${g.leg}" class="b-hotline"/></g>
+    <g clip-path="url(#${id}a)">${ground(x0, x0 + W)}<path d="${S.b}" class="b-body"/><path d="${S.l}" class="b-line"/>${bodyGear(S, 1)}${wingGear(S, 1)}${wingPaths(S)}${S.e.map(e => `<path d="${e}" class="b-eng"/>`).join('')}${S.m.map(w => wheel(w, 1)).join('')}</g>
     <g transform="translate(0 ${90 + h})"><g clip-path="url(#${id}b)">${planBody(g)}${axles(g)}${tyres(g)}</g></g><path d="${xs.map(x => `M${x} 12V${90 + h + yt - 30}`).join('')}" class="b-proj"/>`);
 };
 const legMap = (t, label) => { const g = DRAWINGS.G[t]; return svg([g.xc - 900, -900, 1800, 1800], `${label} main wheels from below`, planBody(g) + axles(g) + tyres(g)); };
