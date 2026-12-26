@@ -53,7 +53,7 @@ const quizzable = t => (BYTYPE[t] || []).filter(p => !p.nq);
 const heroOf = t => (BYTYPE[t] || []).find(p => p.hero) || (BYTYPE[t] || [])[0];
 const famTypes = f => Object.keys(TYPES).filter(t => TYPES[t].fam === f);
 const heroFam = f => heroOf(FAMILIES[f].hero || famTypes(f)[0]);
-const credit = p => `<div class="credit">Photo: ${esc(p.by)} · ${esc(p.lic)} · <a href="${esc(p.src)}" target="_blank" rel="noopener">source</a></div>`;
+const credit = p => `<div class="credit">Photo: ${esc(p.by)}, ${esc(p.lic)}, <a href="${esc(p.src)}" target="_blank" rel="noopener">source</a></div>`;
 const img = (p, alt, cls) => `<img${cls ? ` class="${cls}"` : ''} src="${esc(p.f)}" width="${p.w}" height="${p.h}" alt="${esc(alt || '')}" loading="lazy">`;
 const lookalikes = t => {
   const out = [];
@@ -128,11 +128,11 @@ function binSVG(kind) {
     `<g transform="translate(${Math.round((W - S.L) / 2)} 0)">${ground(-W, 2 * W)}${sideView(t, { eng: 1 })}</g><g transform="translate(${Math.round(W / 2)} ${Math.round(fh)})">${ground(-W, W)}${frontView(f, { eng: 1 })}</g>`) + barHTML(W);
 }
 const binsBlock = () => `<div class="diagram"><h3>Three questions, six engine layouts</h3>
-  <ol class="flow"><li><b>Propellers or jets?</b><span>Propellers: you’re done — a turboprop.</span></li>
+  <ol class="flow"><li><b>Propellers or jets?</b><span>Propellers mean a turboprop, and you’re done.</span></li>
   <li><b>Jets: where are they?</b><span>On the rear fuselage beside the tail: <i>2 on the tail</i>. Under the wing: keep going.</span></li>
-  <li><b>How many?</b><span>Three (one in the fin): <i>3 engines</i>. Four: <i>4 engines</i>. Two: judge the body — slim, one aisle, two wheels per main leg, or fat and deep, two aisles, four- or six-wheel bogies.</span></li></ol>
+  <li><b>How many?</b><span>Three (one in the fin): <i>3 engines</i>. Four: <i>4 engines</i>. Two: judge the body. Slim with two wheels per main leg is one aisle; fat and deep with four- or six-wheel bogies is two.</span></li></ol>
   <div class="dgrid bp-3">${Object.keys(BINS).map(k => `<figure><div class="bp">${binSVG(k)}</div><figcaption><b>${esc(BINS[k].name)}</b>${esc(BINS[k].tip)} <span class="note">Drawn: ${BINDRAW[k][2]}.</span></figcaption></figure>`).join('')}</div>
-  <p class="note">Each aircraft fills its panel, so compare sizes with the 10 m bar.</p></div>`;
+  <p class="note" style="margin:16px 0 0">Each aircraft fills its panel, so compare sizes with the 10 m bar.</p></div>`;
 
 // ---- landing gear: side view above, the same stretch from below underneath, lined up like a real drawing
 const tyres = g => g.t.map(([x, y, l, w]) => `<rect x="${x - l / 2}" y="${y - w / 2}" width="${l}" height="${w}" rx="${Math.round(w * 0.3)}" class="b-solid"/>`).join('');
@@ -157,7 +157,7 @@ const LEGMAPS = [['a340-300', 'A340-300', '2 legs + a 2-wheel centre leg'], ['md
 const gearBlock = () => `<div class="diagram"><h3>Main gear: what each leg ends in</h3>
   <p class="note">Top: from the side. Bottom: the same stretch of the aircraft from below, nose to the left. All at one scale; wheels in orange.</p>
   <div class="dgrid bp-3">${GEAR.map(([n, label, who]) => `<figure><div class="bp">${gearSVG(GEARDRAW[n][0], label)}</div><figcaption><b>${esc(label)}</b>${md(who)} <span class="note">Drawn: ${GEARDRAW[n][1]}.</span></figcaption></figure>`).join('')}</div>
-  <h3 style="margin-top:20px">Extra legs, from below</h3><div class="dgrid bp-4">${LEGMAPS.map(([t, n, c]) => `<figure><div class="bp">${legMap(t, n)}</div><figcaption><b>${n}</b>${c}</figcaption></figure>`).join('')}</div>
+  <h3 style="margin-top:36px">Extra legs, from below</h3><div class="dgrid bp-4">${LEGMAPS.map(([t, n, c]) => `<figure><div class="bp">${legMap(t, n)}</div><figcaption><b>${n}</b>${c}</figcaption></figure>`).join('')}</div>
   <p class="note" style="margin:12px 0 0">${md(GEARLEGS)}</p></div>`;
 
 // ---- wingtips: the outer wing at one scale, with the whole aircraft as a key
@@ -185,8 +185,8 @@ const profilesBlock = b => {
     const dn = (P.doors || []).length, on = (P.ow || []).length;
     // the label sits just above its own aircraft, in the empty space ahead of the fin
     const room = (d.y[2] + 40 - Math.max(d.y[1], d.y[3] || 0, d.p ? d.p[1] + d.p[2] : 0)) / W * 100;
-    return `<div class="prow" style="--room:${room.toFixed(1)}%;--lw:${(d.L / W * 78).toFixed(0)}%"><div class="ptitle"><a href="#type-${t}"><b>${esc(TYPES[t].name)}</b></a> <span>${P.len.toFixed(1)} m · ${dn} door${dn === 1 ? '' : 's'}${on ? ` + ${on} ${/^dash8/.test(t) ? 'emergency' : 'overwing'} exit${on === 1 ? '' : 's'}` : ''} per side${P.note ? ' · ' + esc(P.note) : ''}${P.est ? ' · ≈' : ''}</span></div>${svg([-60, -d.y[2] - 40, W, d.y[2] + 70], `${TYPES[t].name} side view`, ground(-60, W) + sideView(t, { doors: 1 }))}</div>`; }).join('');
-  return `<div class="diagram"><h3>${esc(b.title || 'Side profiles, drawn to the same scale')}</h3><p class="note" style="margin:0 0 8px">Drawn from the manufacturers’ planning drawings, all at one scale. Doors and exits in orange (tall: doors; short: ${ts.some(t => /^dash8/.test(t)) ? 'emergency' : 'overwing'} exits${ts.some(t => PROFILES[t].plug) ? '; dashed: optional or often-plugged exits' : ''}${ts.some(t => PROFILES[t].cargo) ? '; grey: cargo door' : ''}).${est ? ' ≈: door positions read from photos or a low-resolution drawing.' : ''}${ts.some(t => ['f70', 'f100', 'rj'].includes(t)) ? ' Fokker and Avro RJ outlines are traced from side-on photos.' : ''}</p><div class="bp profiles">${rows}${barHTML(W)}</div></div>`;
+    return `<div class="prow" style="--room:${room.toFixed(1)}%;--lw:${(d.L / W * 78).toFixed(0)}%"><div class="ptitle"><a href="#type-${t}"><b>${esc(TYPES[t].name)}</b></a> <span>${P.len.toFixed(1)} m, ${dn} door${dn === 1 ? '' : 's'}${on ? ` + ${on} ${/^dash8/.test(t) ? 'emergency' : 'overwing'} exit${on === 1 ? '' : 's'}` : ''} per side${P.note ? ', ' + esc(P.note) : ''}${P.est ? ', ≈' : ''}</span></div>${svg([-60, -d.y[2] - 40, W, d.y[2] + 70], `${TYPES[t].name} side view`, ground(-60, W) + sideView(t, { doors: 1 }))}</div>`; }).join('');
+  return `<div class="diagram"><h3>${esc(b.title || 'Side profiles, drawn to the same scale')}</h3><p class="note">Drawn from the manufacturers’ planning drawings, all at one scale. Doors and exits in orange (tall: doors; short: ${ts.some(t => /^dash8/.test(t)) ? 'emergency' : 'overwing'} exits${ts.some(t => PROFILES[t].plug) ? '; dashed: optional or often-plugged exits' : ''}${ts.some(t => PROFILES[t].cargo) ? '; grey: cargo door' : ''}).${est ? ' ≈: door positions read from photos or a low-resolution drawing.' : ''}${ts.some(t => ['f70', 'f100', 'rj'].includes(t)) ? ' Fokker and Avro RJ outlines are traced from side-on photos.' : ''}</p><div class="bp profiles">${rows}${barHTML(W)}</div></div>`;
 };
 
 const compareBlock = b => {
@@ -218,7 +218,7 @@ const galleryBlock = b => {
 // several photos of one type in different settings
 const stripBlock = b => {
   const ps = (b.ids ? b.ids.map(i => BYID[i]) : shuffle(BYTYPE[b.type] || []).slice(0, b.n || 4)).filter(Boolean);
-  return `<div><h3 style="margin-bottom:8px">${md(b.title || TYPES[b.type].name + ' in the wild')}</h3><div class="strip">${ps.map(p => `<figure>${img(p, TYPES[p.t].name)}<figcaption class="note">${esc(TYPES[p.t].name)}</figcaption></figure>`).join('')}</div></div>`;
+  return `<div><h3 style="margin-bottom:12px">${md(b.title || TYPES[b.type].name + ' in the wild')}</h3><div class="strip">${ps.map(p => `<figure>${img(p, TYPES[p.t].name)}<figcaption class="note">${esc(TYPES[p.t].name)}</figcaption></figure>`).join('')}</div></div>`;
 };
 
 // anatomy: the vocabulary used throughout
@@ -228,7 +228,7 @@ const anatomyBlock = () => {
   const L = [['Windshield', 215, -470, 330, -1010], ['Door 1', X(P.doors[0]), -575, 620, -800], ['Overwing exits', X((P.ow[0] + P.ow[1]) / 2), -505, 1300, -1010], ['Wingtip device', 2255, -445, 2060, -800], ['Dorsal fillet', 3000, -622, 2560, -1010], ['Rear door', X(P.doors[1]), -350, 2960, 150], ['Fin', 3420, -1010, 3180, -1180],
     ['Nose', 25, -330, 60, 150], ['Nose gear', d.n[0][0], -30, 560, 290], ['Nacelle', 1290, -90, 1190, 150], ['Main gear', d.m[0][0], -20, 1790, 290], ['Wing root', 1560, -255, 2260, 150], ['Tail cone', 3700, -470, 3560, 150]];
   return `<div class="diagram"><h3>The parts you’ll be looking at</h3><div class="bp bp-wide">${svg([-130, -1290, 4020, 1630], 'Labelled side view of an Airbus A320',
-    ground(-130, 3900) + sideView('a320', { doors: 1 }) + L.map(([n, x, y, tx, ty]) => `<path d="M${x} ${y}L${tx} ${ty > 0 ? ty - 105 : ty + 30}" class="b-lead"/>${circ(x, y, 14, 'b-dot')}<text x="${tx}" y="${ty}" text-anchor="middle" class="b-lab">${n}</text>`).join(''))}</div><p class="note" style="margin:8px 0 0">Drawn: Airbus A320 with wingtip fences.</p></div>`;
+    ground(-130, 3900) + sideView('a320', { doors: 1 }) + L.map(([n, x, y, tx, ty]) => `<path d="M${x} ${y}L${tx} ${ty > 0 ? ty - 105 : ty + 30}" class="b-lead"/>${circ(x, y, 14, 'b-dot')}<text x="${tx}" y="${ty}" text-anchor="middle" class="b-lab">${n}</text>`).join(''))}</div><p class="note" style="margin:10px 0 0">Drawn: Airbus A320 with wingtip fences.</p></div>`;
 };
 
 // Lesson photos given by type: a deterministic, non-repeating pick of that type's photos (hero first for pairs).
@@ -243,15 +243,17 @@ let checkN = 0;
 const checkBlock = b => {
   const p = b.id ? BYID[b.id] : pickOf(b.t); if (!p) return '';
   const id = 'ck' + (checkN++);
-  return `<div class="check" id="${id}" data-ans="${esc(b.ans || p.t)}"><div class="kicker">Quick check</div><div class="checkgrid"><figure>${img(p, 'Quick check photo')}</figure>
-  <div><p class="ask" style="font-size:22px">${md(b.q || 'Which is it?')}</p><div class="choices">${b.opts.map(o => `<button data-o="${esc(o)}">${esc(TYPES[o] ? TYPES[o].name : FAMILIES[o] ? FAMILIES[o].name : o)}</button>`).join('')}</div>
+  return `<div class="check" id="${id}" data-ans="${esc(b.ans || p.t)}"><div class="checkgrid"><figure>${img(p, 'Quick check photo')}</figure>
+  <div><div class="kicker">Quick check</div><p class="ask">${md(b.q || 'Which is it?')}</p><div class="choices">${b.opts.map(o => `<button data-o="${esc(o)}">${esc(TYPES[o] ? TYPES[o].name : FAMILIES[o] ? FAMILIES[o].name : o)}<span class="key"></span></button>`).join('')}</div>
   <div class="why" hidden><p>${md(b.why)}</p>${credit(p)}</div></div></div></div>`;
 };
+// colour an answered choice and swap its key hint for a tick or a cross
+const mark = (b, ok) => { b.classList.add(ok ? 'right' : 'wrong'); b.querySelector('.key').innerHTML = `<svg viewBox="0 0 16 16" role="img" aria-label="${ok ? 'right answer' : 'your answer, wrong'}"><path d="${ok ? 'M2 8.5l4 4 8-9' : 'M3 3l10 10M13 3L3 13'}"/></svg>`; };
 function wireChecks() {
   document.querySelectorAll('.check').forEach(el => el.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || el.dataset.done) return;
     el.dataset.done = 1; const ans = el.dataset.ans;
-    el.querySelectorAll('button').forEach(x => { x.disabled = true; if (x.dataset.o === ans) x.classList.add('right'); else if (x === b) x.classList.add('wrong'); });
+    el.querySelectorAll('button').forEach(x => { x.disabled = true; if (x.dataset.o === ans) mark(x, true); else if (x === b) mark(x, false); });
     const w = el.querySelector('.why'); w.hidden = false;
     w.insertAdjacentHTML('afterbegin', `<div class="verdict ${b.dataset.o === ans ? 'ok' : 'no'}">${b.dataset.o === ans ? 'Right.' : 'Not this time.'}</div>`);
   }));
@@ -293,37 +295,35 @@ const lessonThumb = id => {
   return b.fams ? heroFam(b.fams[0]) : heroOf(b.types[0]);
 };
 
+const lessonStatus = id => { const sc = lessonScore(id); return sc == null ? '' : !LESSONS[id].quiz ? '<span class="st ok">Read</span>' : `<span class="st${sc >= 0.8 ? ' ok' : ''}">${sc >= 0.8 ? 'Passed' : 'Best'} ${Math.round(sc * 100)}%</span>`; };
 function viewHome() {
   const nx = nextLesson(), done = allLessons.filter(id => lessonScore(id) >= 0.8).length;
   const heroP = BYID[HOME_HERO] || PHOTOS[0];
-  const seen = Object.values(S.stats).reduce((n, a) => n + a.length, 0);
-  $app.innerHTML = `<section class="hero"><div class="wrap">
-    <div><h1>Learn to name any airliner at a glance</h1>
-    <p>Illustrated lessons show you exactly where to look. Then ${PHOTOS.length.toLocaleString()} real photos — taxiing, landing, at the gate, from below, in haze — drill it in until it’s automatic.</p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#lesson-${nx}">${done ? 'Continue' : 'Start'}: ${esc(LESSONS[nx].title)}</a><a class="btn ghost" href="#drill">Quick drill</a></div>
-    <div class="meter"><div><b>${done}/${allLessons.length}</b><span>lessons passed</span></div><div><b>${Object.keys(FAMILIES).length}</b><span>families</span></div><div><b>${Object.keys(TYPES).length}</b><span>types</span></div><div><b>${PHOTOS.length}</b><span>photos</span></div></div></div>
-    <figure class="photo">${img(heroP, 'Airliner')}</figure>
-  </div></section>
-  <div class="wrap"><section class="stage"><h2>How this course works</h2><div class="how">${HOW.map(([h, t]) => `<div><b>${esc(h)}</b><span>${md(t)}</span></div>`).join('')}</div></section>
-  ${STAGES.map((s, si) => `<section class="stage"><div class="kicker">Stage ${si + 1}</div><h2>${esc(s.name)}</h2>${s.blurb ? `<p class="blurb">${md(s.blurb)}</p>` : ''}<div class="lessons">${s.lessons.map(id => {
-    const L = LESSONS[id], sc = lessonScore(id), t = lessonThumb(id);
-    return `<article class="lcard">${t ? `<img class="thumb" src="${esc(t.f)}" alt="" loading="lazy">` : `<div class="thumb ico">${thumbSVG()}</div>`}<div><h3>${esc(L.title)}</h3>
-    <div class="meta">${esc(L.time)} · ${L.quiz ? L.quiz.n + ' questions' : 'reading'} ${!L.quiz && sc ? '<span class="score ok">read</span>' : ''}${L.quiz && sc != null ? `<span class="score ${sc >= 0.8 ? 'ok' : ''}">best ${Math.round(sc * 100)}%</span>` : ''}</div>
-    <div class="acts">${L.blocks.length ? `<a class="btn quiet" href="#lesson-${id}">Lesson</a>` : ''}${L.quiz ? `<a class="btn" href="#quiz-${id}">Quiz</a>` : ''}</div></div></article>`;
-  }).join('')}</div></section>`).join('')}
-  <p class="note" style="padding:20px 0 40px">${seen} answers recorded in this browser. Pass a quiz at 80% to tick off a lesson. Progress is kept on this device only.</p></div>`;
+  const how = `<section class="wrap" style="padding-top:44px"><h2>How the course works</h2><dl class="how">${HOW.map(([h, t]) => `<div><dt>${esc(h)}</dt><dd>${md(t)}</dd></div>`).join('')}</dl></section>`;
+  $app.innerHTML = `<section class="hero"><div class="say"><h1>Learn to name any airliner at a glance</h1>
+    <p>Short illustrated lessons show you where to look. Quizzes drawn from ${PHOTOS.length.toLocaleString()} photos make it stick.</p>
+    <div class="acts"><a class="btn" href="#${LESSONS[nx].blocks.length ? 'lesson' : 'quiz'}-${nx}">${done ? 'Continue' : 'Start'}: ${esc(LESSONS[nx].title)}</a><a class="btn quiet" href="#drill">Drill</a></div>
+    <div class="track27" aria-hidden="true">${STAGES.map(s => `<span style="--n:${s.lessons.length}">${s.lessons.map(id => `<i${lessonScore(id) >= 0.8 ? ' class="on"' : ''}></i>`).join('')}</span>`).join('')}</div>
+    <div class="cap">${done} of ${allLessons.length} lessons passed</div></div>
+    ${img(heroP, TYPES[heroP.t].name)}</section>
+  ${done ? '' : how}<div class="wrap">
+  ${STAGES.map((s, si) => `<section class="stage"><div><h2>Stage ${si + 1}: ${esc(s.name)}</h2>${s.blurb ? `<p>${md(s.blurb)}</p>` : ''}</div><ul class="rows">${s.lessons.map(id => {
+    const L = LESSONS[id], t = lessonThumb(id), read = L.blocks.length;
+    return `<li class="row">${t ? `<img class="thumb" src="${esc(t.f)}" alt="" loading="lazy">` : `<div class="thumb ico">${thumbSVG()}</div>`}<div><h3><a href="#${read ? 'lesson' : 'quiz'}-${id}">${esc(L.title)}</a></h3>
+    <div class="note">${esc(L.time)}, ${L.quiz ? L.quiz.n + ' questions' : 'no quiz'}</div></div>${lessonStatus(id) || '<span></span>'}${L.quiz ? `<a class="btn quiet" href="#quiz-${id}" aria-label="Quiz: ${esc(L.title)}">Quiz</a>` : '<span></span>'}</li>`;
+  }).join('')}</ul></section>`).join('')}</div>${done ? how : ''}`;
 }
 
 function viewLesson(id) {
   const L = LESSONS[id]; if (!L) return viewHome();
   checkN = 0; usedInLesson = new Set(L.blocks.flatMap(b => [b.k === 'spot' || b.k === 'check' ? b.id : null, b.a, b.b]).filter(Boolean));  // pinned photos are never reused by strips
   const idx = allLessons.indexOf(id), prev = allLessons[idx - 1], next = allLessons[idx + 1];
-  $app.innerHTML = `<section class="lhead"><div class="wrap"><div style="opacity:.85;font-weight:600">Stage ${STAGES.findIndex(s => s.lessons.includes(id)) + 1}: ${esc(STAGES.find(s => s.lessons.includes(id)).name)} · ${esc(L.time)}</div><h1>${esc(L.title)}</h1><p>${md(L.intro)}</p></div></section>
+  $app.innerHTML = `<div class="wrap phead"><div class="crumb">Stage ${STAGES.findIndex(s => s.lessons.includes(id)) + 1}: ${esc(STAGES.find(s => s.lessons.includes(id)).name)}, ${esc(L.time)}</div><h1>${esc(L.title)}</h1><p>${md(L.intro)}</p></div>
   <div class="wrap lbody">${L.blocks.map(block).join('')}
-  ${L.takeaways ? `<div class="diagram"><h3>Take away</h3><ul class="take">${L.takeaways.map(x => `<li>${md(x)}</li>`).join('')}</ul></div>` : ''}
-  ${L.quiz ? `<div class="cta"><div style="flex:1;min-width:200px"><b>Check yourself.</b> ${L.quiz.n} photos drawn from this lesson. Answer before you think too hard — then read why.</div><a class="btn" href="#quiz-${id}">Start the quiz</a></div>`
-  : `<div class="cta"><div style="flex:1;min-width:200px"><b>No quiz for this one.</b> ${L.note ? md(L.note) : 'It sets up the vocabulary; every quiz after it uses it.'}</div><a class="btn" id="markread" href="#lesson-${next}">Got it — next lesson</a></div>`}
-  <div class="pn">${prev ? `<a href="#lesson-${prev}">← ${esc(LESSONS[prev].title)}</a>` : '<span></span>'}${next ? `<a href="#lesson-${next}">${esc(LESSONS[next].title)} →</a>` : ''}</div></div>`;
+  ${L.takeaways ? `<h2 class="sec">To remember</h2><ul class="take">${L.takeaways.map(x => `<li>${md(x)}</li>`).join('')}</ul>` : ''}
+  ${L.quiz ? `<div class="cta"><div>${L.quiz.n} photos drawn from this lesson. Score 80% to pass.</div><a class="btn" href="#quiz-${id}">Start the quiz</a></div>`
+  : `<div class="cta"><div>No quiz for this one. ${L.note ? md(L.note) : 'It sets up the vocabulary; every quiz after it uses it.'}</div><a class="btn" id="markread" href="#lesson-${next}">Next lesson</a></div>`}
+  <div class="pn">${prev ? `<a href="#lesson-${prev}">Previous: ${esc(LESSONS[prev].title)}</a>` : '<span></span>'}${next && L.quiz ? `<a href="#lesson-${next}">Next: ${esc(LESSONS[next].title)}</a>` : ''}</div></div>`;
   wireChecks();
   const mr = document.getElementById('markread'); if (mr) mr.addEventListener('click', () => { S.lessons[id] = 1; save(); });
 }
@@ -332,19 +332,19 @@ function viewLesson(id) {
 function viewGuide() {
   const groups = {};
   Object.keys(FAMILIES).forEach(f => { const m = FAMILIES[f].maker; (groups[m] = groups[m] || []).push(f); });
-  $app.innerHTML = `<section class="lhead"><div class="wrap"><h1>Field guide</h1><p>Every family and type in the course: what to look for, the numbers, door layouts, look-alikes and every photo. Use it to study, or to settle an argument at the window.</p></div></section>
-  <div class="wrap panel">${Object.entries(groups).map(([m, fs]) => `<section><h2 style="margin-bottom:12px">${esc(m)}</h2><div class="gal">${fs.map(f => { const p = heroFam(f); return `<a class="gcard" href="#fam-${f}">${p ? img(p, FAMILIES[f].name) : ''}<h3>${esc(FAMILIES[f].name)}</h3><span class="note">${famTypes(f).map(t => esc(TYPES[t].name)).join(' · ')}</span></a>`; }).join('')}</div></section>`).join('')}</div>`;
+  $app.innerHTML = `<div class="wrap phead"><h1>Field guide</h1><p>Every family and type in the course: what to look for, the numbers, door layouts, look-alikes and every photo. Use it to study, or to settle an argument at the window.</p></div>
+  <div class="wrap panel">${Object.entries(groups).map(([m, fs]) => `<section><h2 class="sec">${esc(m)}</h2><div class="gal guide">${fs.map(f => { const p = heroFam(f); return `<a class="gcard" href="#fam-${f}">${p ? img(p, FAMILIES[f].name) : ''}<h3>${esc(FAMILIES[f].name)}</h3><span class="note">${famTypes(f).map(t => esc(TYPES[t].name)).join(', ')}</span></a>`; }).join('')}</div></section>`).join('')}</div>`;
 }
 function viewFamily(f) {
   const F = FAMILIES[f]; if (!F) return viewGuide();
   const ts = famTypes(f);
   const la = Object.keys(PAIRS).filter(k => k.split('|').includes(f)).map(k => { const o = k.split('|').find(x => x !== f); return FAMILIES[o] ? [o, PAIRS[k]] : null; }).filter(Boolean);
-  $app.innerHTML = `<section class="lhead"><div class="wrap"><a href="#guide" class="crumb">Field guide</a><h1>${esc(F.name)}</h1><p>${md(F.about || '')}</p></div></section>
+  $app.innerHTML = `<div class="wrap phead"><div class="crumb"><a href="#guide">Field guide</a></div><h1>${esc(F.name)}</h1><p>${md(F.about || '')}</p></div>
   <div class="wrap lbody">
-  <div class="tells">${F.tells.map(t => `<div class="tell"><p>${md(t)}</p></div>`).join('')}</div>
+  <div class="tgrid"><div>${heroFam(f) ? `<figure>${img(heroFam(f), F.name)}${credit(heroFam(f))}</figure>` : ''}</div><div><h2 class="sec">Where to look</h2><ul class="take">${F.tells.map(t => `<li>${md(t)}</li>`).join('')}</ul></div></div>
   ${ts.length > 1 ? profilesBlock({ types: ts, title: 'The family, to scale' }) : profilesBlock({ types: ts, title: 'Side profile' })}
   ${ts.length > 1 ? compareBlock({ types: ts, title: 'Telling the variants apart' }) : ''}
-  <div class="gal">${ts.map(t => { const p = heroOf(t); return `<a class="gcard" href="#type-${t}">${p ? img(p, TYPES[t].name) : ''}<h3>${esc(TYPES[t].name)}</h3><span class="note">${md(TYPES[t].tells[0])}</span></a>`; }).join('')}</div>
+  <div><h2 class="sec">${ts.length > 1 ? 'Types' : 'Type'}</h2><div class="gal guide">${ts.map(t => { const p = heroOf(t); return `<a class="gcard" href="#type-${t}">${p ? img(p, TYPES[t].name) : ''}<h3>${esc(TYPES[t].name)}</h3><span class="note">${md(TYPES[t].tells[0])}</span></a>`; }).join('')}</div></div>
   ${la.length ? `<div><h2 class="sec">Commonly confused with</h2><div class="tells">${la.map(([o, tip]) => `<div class="tell"><h3><a href="#fam-${o}">${esc(FAMILIES[o].name)}</a></h3><p>${md(tip)}</p></div>`).join('')}</div></div>` : ''}
   </div>`;
 }
@@ -353,15 +353,15 @@ function viewType(t) {
   const sp = T.spec || {}, ps = BYTYPE[t] || [];
   const FN = { len: 'Length', span: 'Wingspan', doors: 'Doors & exits per side', engines: 'Engines', wingtip: 'Wingtips', gear: 'Main gear', nose: 'Nose & windshield', tail: 'Tail', other: 'Also look for', status: 'In service' };
   const la = lookalikes(t);
-  $app.innerHTML = `<section class="lhead"><div class="wrap"><a href="#guide" class="crumb">Field guide</a> › <a href="#fam-${T.fam}" class="crumb">${esc(FAMILIES[T.fam].name)}</a><h1>${esc(T.name)}</h1>${T.about ? `<p>${md(T.about)}</p>` : ''}</div></section>
+  $app.innerHTML = `<div class="wrap phead"><div class="crumb"><a href="#guide">Field guide</a> / <a href="#fam-${T.fam}">${esc(FAMILIES[T.fam].name)}</a></div><h1>${esc(T.name)}</h1>${T.about ? `<p>${md(T.about)}</p>` : ''}</div>
   <div class="wrap lbody">
   <div class="tgrid"><div>${heroOf(t) ? `<figure>${img(heroOf(t), T.name)}${credit(heroOf(t))}</figure>` : ''}</div>
-  <div><h2 class="sec" style="margin-bottom:8px">Where to look</h2><ul class="take">${T.tells.map(x => `<li>${md(x)}</li>`).join('')}</ul>
+  <div><h2 class="sec">Where to look</h2><ul class="take">${T.tells.map(x => `<li>${md(x)}</li>`).join('')}</ul>
   <table class="spec">${Object.keys(FN).filter(k => sp[k]).map(k => `<tr><th>${FN[k]}</th><td>${md(sp[k])}</td></tr>`).join('')}</table></div></div>
   ${profilesBlock({ types: [t], title: 'Side profile' })}
   ${la.length ? `<div><h2 class="sec">Don’t confuse it with</h2><div class="tells">${la.map(([o, tip]) => `<div class="tell"><h3><a href="#${TYPES[o] ? 'type' : 'fam'}-${o}">${esc(TYPES[o] ? TYPES[o].name : FAMILIES[o].name)}</a></h3><p>${md(tip)}</p></div>`).join('')}</div></div>` : ''}
   <div><h2 class="sec">All ${ps.length} photos</h2><div class="strip all">${ps.map(p => `<figure>${img(p, T.name)}${credit(p)}</figure>`).join('')}</div></div>
-  <div class="cta"><div style="flex:1;min-width:200px"><b>Practise this one.</b> A short drill on ${esc(T.name)} and its look-alikes.</div><button class="btn" id="practise">Drill it</button></div>
+  <div class="cta"><div>A short drill on ${esc(T.name)} and its look-alikes.</div><button class="btn" id="practise">Drill the ${esc(T.name)}</button></div>
   </div>`;
   document.getElementById('practise').onclick = () => {
     const pool = [...new Set([t, ...la.map(x => x[0]).filter(o => TYPES[o]), ...famTypes(T.fam)])].filter(x => quizzable(x).length);
@@ -394,7 +394,7 @@ function startQuiz(cfg) {
   const photos = !mix ? poolPhotos(cfg.level, cfg.pool, cfg.photoIds) : cfg.photoIds ? poolPhotos(null, null, cfg.photoIds) : PHOTOS.filter(p => !p.nq && levelIn(mix, p));
   Q = { ...cfg, labels: mix ? [] : poolLabels(cfg.level, cfg.pool), photos, levels: mix && new Map(photos.map(p => [p.id, levelIn(mix, p)])), i: 0, right: 0, misses: [], used: new Set(), cur: null };
   if (cfg.photoIds) Q.n = Math.min(Q.n, Q.photos.length);
-  if (!Q.photos.length) { $app.innerHTML = '<div class="wrap panel">Nothing to quiz on here yet.</div>'; return; }
+  if (!Q.photos.length) { $app.innerHTML = '<div class="wrap msg">Nothing to quiz on here yet.</div>'; return; }
   nextQ();
 }
 const levelFor = p => Q.levels ? Q.levels.get(p.id) : Q.level;
@@ -437,16 +437,16 @@ function nextQ() {
 function renderQ() {
   const c = Q.cur, many = c.opts.length > 6;
   const ask = { type: 'Which type is this?', family: 'Which family is this?', maker: 'Who built it?', bin: 'Which engine layout?' }[Q.level];
-  $app.innerHTML = `<div class="wrap quiz"><div class="qbar"><a class="btn quiet" href="${Q.back}">← ${esc(Q.backName)}</a><span class="lbl">${esc(Q.title)}</span><div class="prog"><i style="width:${Q.i / Q.n * 100}%"></i></div><span class="lbl">${Q.i + 1}/${Q.n} · ${Q.right} right</span></div>
+  $app.innerHTML = `<div class="wrap quiz"><div class="qbar"><a href="${Q.back}">Back to ${esc(Q.backName)}</a><b>${esc(Q.title)}</b><span>${Q.i + 1} of ${Q.n}</span><span class="note">${Q.right} right</span><div class="prog"><i style="width:${Q.i / Q.n * 100}%"></i></div></div>
   <div class="qgrid"><div><div class="qphoto">${img(c.photo, 'Mystery airliner')}</div><div id="cred"></div></div>
-  <div><p class="ask">${ask}</p><div class="choices ${many ? 'many' : ''}" id="ch">${c.opts.map((o, i) => `<button data-o="${esc(o)}">${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}${esc(nameOf(Q.level, o))}</button>`).join('')}</div><div id="fb"></div></div></div><div id="cmp"></div></div>`;
+  <div><p class="ask">${ask}</p><div class="choices ${many ? 'many' : ''}" id="ch">${c.opts.map((o, i) => `<button data-o="${esc(o)}"><span>${esc(nameOf(Q.level, o))}</span><span class="key" aria-hidden="true">${c.opts.length <= 9 ? i + 1 : ''}</span></button>`).join('')}</div><div id="fb"></div></div></div><div id="cmp"></div></div>`;
   document.getElementById('ch').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !c.answered) answer(b.dataset.o); });
 }
 function answer(o) {
   const c = Q.cur; c.answered = true; const ok = o === c.label;
   if (ok) Q.right++; else { Q.misses.push({ photo: c.photo, said: o, label: c.label, level: Q.level }); const k = [c.label, o].sort().join('|'); S.conf[Q.level + ':' + k] = (S.conf[Q.level + ':' + k] || 0) + 1; }
   rec(Q.level, c.label, ok); S.ph[c.photo.id] = ok ? 1 : 0; save();
-  document.querySelectorAll('#ch button').forEach(b => { b.disabled = true; if (b.dataset.o === c.label) b.classList.add('right'); else if (b.dataset.o === o) b.classList.add('wrong'); });
+  document.querySelectorAll('#ch button').forEach(b => { b.disabled = true; const k = b.querySelector('.key'); if (b.dataset.o === c.label || b.dataset.o === o) { k.removeAttribute('aria-hidden'); mark(b, b.dataset.o === c.label); } });
   const t = c.photo.t, fam = famOf(t);
   const tells = tellsFor(Q.level, t);
   let vs = '', cmp = '';
@@ -456,12 +456,11 @@ function answer(o) {
     // show what the wrong answer actually looks like
     const other = Q.level === 'type' ? heroOf(o) : Q.level === 'family' ? heroFam(o) : null;
     const oTells = other && tellsFor(Q.level, other.t);
-    if (other && other.id !== c.photo.id) cmp = `<div class="cmpbox"><h3>For comparison: this is ${esc(nameOf(Q.level, o))}</h3><div class="pair"><figure>${img(c.photo, '')}<figcaption><b>This photo: ${esc(nameOf(Q.level, c.label))}</b></figcaption></figure><figure>${img(other, '')}<figcaption><b>${esc(nameOf(Q.level, o))}</b>${oTells ? `<ul>${oTells.slice(0, 3).map(x => `<li>${md(x)}</li>`).join('')}</ul>` : ''}</figcaption></figure></div></div>`;
+    if (other && other.id !== c.photo.id) cmp = `<div class="cmpbox"><h3>Compare the two</h3><div class="pair"><figure>${img(c.photo, '')}<figcaption><b>This photo: ${esc(nameOf(Q.level, c.label))}</b></figcaption></figure><figure>${img(other, '')}<figcaption><b>${esc(nameOf(Q.level, o))}</b>${oTells ? `<ul>${oTells.slice(0, 3).map(x => `<li>${md(x)}</li>`).join('')}</ul>` : ''}</figcaption></figure></div></div>`;
   }
-  const full = `${TYPES[t].name} · ${FAMILIES[fam].name}`;
-  document.getElementById('fb').innerHTML = `<div class="fb"><div class="verdict ${ok ? 'ok' : 'no'}">${ok ? 'Correct' : 'Not quite'}</div><h3><a href="#type-${t}" target="_blank">${esc(full)}</a></h3>
-  <div style="margin-top:8px;font-weight:600">Where to look</div><ul>${tells.map(x => `<li>${md(x)}</li>`).join('')}</ul>${vs}
-  <div class="row"><button class="btn" id="nx">${Q.i + 1 >= Q.n ? 'See results' : 'Next'} <kbd style="font:600 12px Barlow;opacity:.8">Enter</kbd></button></div></div>`;
+  document.getElementById('fb').innerHTML = `<div class="fb"><div class="top"><div class="verdict ${ok ? 'ok' : 'no'}" role="status">${ok ? 'Correct' : 'Not quite'}</div><button class="btn" id="nx">${Q.i + 1 >= Q.n ? 'See results' : 'Next'} <kbd>Enter</kbd></button></div>
+  <h3><a href="#type-${t}" target="_blank">${esc(TYPES[t].name)}</a></h3>${FAMILIES[fam].name === TYPES[t].name ? '' : `<div class="note">${esc(FAMILIES[fam].name)}</div>`}
+  <b>Where to look</b><ul>${tells.map(x => `<li>${md(x)}</li>`).join('')}</ul>${vs}</div>`;
   document.getElementById('cmp').innerHTML = cmp;
   document.getElementById('cred').innerHTML = credit(c.photo);
   document.getElementById('nx').addEventListener('click', advance);
@@ -471,10 +470,10 @@ const advance = () => { Q.i++; nextQ(); window.scrollTo({ top: 0 }); };
 function viewSummary() {
   const pct = Q.right / Q.n;
   if (Q.lesson) { S.lessons[Q.lesson] = Math.max(S.lessons[Q.lesson] || 0, pct); save(); }
-  const idx = Q.lesson ? allLessons.indexOf(Q.lesson) : -1, nx = idx >= 0 ? allLessons[idx + 1] : null;
-  $app.innerHTML = `<div class="wrap panel summary"><div class="big">${Math.round(pct * 100)}%</div><h2>${Q.right} of ${Q.n} — ${pct >= 0.9 ? 'excellent.' : pct >= 0.8 ? 'passed.' : 'keep at it: misses come back more often.'}</h2>
-  <div class="opts"><button class="btn" id="again">Go again</button>${Q.misses.length ? '<button class="btn quiet" id="miss">Retry these photos</button>' : ''}${nx && pct >= 0.8 ? `<a class="btn quiet" href="#lesson-${nx}">Next: ${esc(LESSONS[nx].title)}</a>` : ''}<a class="btn quiet" href="${Q.back}">${esc(Q.backName)}</a></div>
-  ${Q.misses.length ? `<h3>Your misses</h3><div class="misses">${Q.misses.map(m => `<figure>${img(m.photo, '')}<figcaption><b><a href="#type-${m.photo.t}">${esc(TYPES[m.photo.t].name)}</a></b><br><span class="note">You said ${esc(nameOf(m.level, m.said))}</span></figcaption></figure>`).join('')}</div>` : ''}</div>`;
+  const idx = Q.lesson ? allLessons.indexOf(Q.lesson) : -1, nx = idx >= 0 ? allLessons[idx + 1] : null, toNext = nx && pct >= 0.8;
+  $app.innerHTML = `<div class="wrap panel summary"><div><h1>${Math.round(pct * 100)}%</h1><p>${Q.right} of ${Q.n} right. ${pct >= 0.8 ? (Q.lesson ? 'Lesson passed.' : '') : Q.lesson ? 'You need 80% to pass. The ones you missed will come up more often.' : 'The ones you missed will come up more often.'}</p>
+  <div class="acts">${toNext ? `<a class="btn" href="#${LESSONS[nx].blocks.length ? 'lesson' : 'quiz'}-${nx}">Next: ${esc(LESSONS[nx].title)}</a>` : ''}<button class="btn${toNext ? ' quiet' : ''}" id="again">Go again</button>${Q.misses.length ? '<button class="btn quiet" id="miss">Retry the ones you missed</button>' : ''}<a class="btn quiet" href="${Q.back}">Back to ${esc(Q.backName)}</a></div></div>
+  ${Q.misses.length ? `<div><h2 class="sec">What you missed</h2><div class="misses">${Q.misses.map(m => `<figure>${img(m.photo, '')}<figcaption><b><a href="#type-${m.photo.t}">${esc(TYPES[m.photo.t].name)}</a></b><br><span class="note">You said ${esc(nameOf(m.level, m.said))}</span></figcaption></figure>`).join('')}</div></div>` : ''}</div>`;
   const cfg = { level: Q.level, pool: Q.pool, mix: Q.mix, n: Q.n, title: Q.title, back: Q.back, backName: Q.backName, lesson: Q.lesson, all: Q.all, focus: Q.focus };
   document.getElementById('again').onclick = () => startQuiz(cfg);
   const m = document.getElementById('miss');
@@ -482,9 +481,10 @@ function viewSummary() {
 }
 
 // ---------- drill ----------
+// [key, name, quiz config]. Shown as a list; choosing one starts it.
 const DECKS = () => [
   ['passed', 'All lessons I’ve passed', { pool: 'passed' }],
-  ['review', 'Review: photos I got wrong', { level: 'type', pool: 'review' }],
+  ['review', 'Photos I got wrong', { level: 'type', pool: 'review' }],
   ['weak-type', 'My weakest types', { level: 'type', pool: 'weak' }],
   ['fam-all', 'Every family', { level: 'family', pool: 'all' }],
   ['type-all', 'Every type', { level: 'type', pool: 'all' }],
@@ -504,42 +504,48 @@ function weakTypes() {
   const seen = scored.filter(x => x[1] != null).sort((a, b) => a[1] - b[1]).slice(0, 8).map(x => x[0]);
   return seen.length >= 4 ? seen : Object.keys(TYPES).filter(t => quizzable(t).length);
 }
-let drillPrefs = { deck: 'fam-all', n: '20', mode: '4' };
+let drillPrefs = { n: '20', mode: '4' };
 try { Object.assign(drillPrefs, JSON.parse(localStorage.getItem(KEY + '.drill') || '{}')); } catch (e) {}
+const missedPhotos = () => Object.keys(S.ph).filter(i => S.ph[i] === 0 && BYID[i]);
 function viewDrill() {
-  const missed = Object.keys(S.ph).filter(i => S.ph[i] === 0 && BYID[i]);
-  $app.innerHTML = `<section class="lhead"><div class="wrap"><h1>Drill</h1><p>Mixed photo practice. Types you miss come up more often, and photos you got wrong come back until you get them right.</p></div></section>
-  <div class="wrap panel"><div class="opts"><label for="deck">Deck</label><select id="deck">${DECKS().map(d => `<option value="${d[0]}">${esc(d[1])}${d[0] === 'review' ? ` (${missed.length})` : d[0] === 'passed' ? ` (${passedQuizzes().length})` : ''}</option>`).join('')}</select>
-  <label for="nq">Questions</label><select id="nq"><option>10</option><option>20</option><option>40</option><option>80</option></select>
-  <label for="mode">Choices</label><select id="mode"><option value="4">4, from look-alikes</option><option value="all">All in the deck (hard)</option></select>
-  <button class="btn" id="go">Start</button></div>
-  <p class="note">“All lessons I’ve passed” mixes every lesson whose quiz you’ve passed at 80%, and asks for the most exact answer those lessons cover: the type if you’ve passed its type lesson, otherwise the family, manufacturer or engine layout.</p>
-  <p class="note">“All in the deck” shows every option at once, so it tests recall rather than recognition. Try it once multiple choice feels easy.</p><p class="note" id="dmsg"></p></div>`;
-  const d = document.getElementById('deck'), n = document.getElementById('nq'), m = document.getElementById('mode');
-  d.value = drillPrefs.deck; n.value = drillPrefs.n; m.value = drillPrefs.mode;
-  document.getElementById('go').onclick = () => {
-    drillPrefs = { deck: d.value, n: n.value, mode: m.value }; try { localStorage.setItem(KEY + '.drill', JSON.stringify(drillPrefs)); } catch (e) {}
-    const deck = DECKS().find(x => x[0] === d.value); let pool = deck[2].pool;
-    if (pool === 'review') {
-      if (!missed.length) { document.getElementById('dmsg').textContent = 'Nothing to review yet: photos you miss will collect here.'; return; }
-      const ts = [...new Set(missed.map(i => BYID[i].t))];
-      const extra = [...new Set(ts.flatMap(t => lookalikes(t).map(x => x[0]).filter(o => TYPES[o])))];
-      return startQuiz({ level: 'type', pool: [...new Set([...ts, ...extra])].filter(x => quizzable(x).length), photoIds: shuffle(missed), n: Math.min(+n.value, missed.length), title: deck[1], back: '#drill', backName: 'Drill', all: m.value === 'all' });
-    }
-    if (pool === 'passed') {
-      if (!passedQuizzes().length) { document.getElementById('dmsg').textContent = 'No lessons passed yet: score 80% on a lesson’s quiz and it joins this deck.'; return; }
-      return startQuiz({ mix: passedMix(), n: +n.value, title: deck[1], back: '#drill', backName: 'Drill', all: m.value === 'all' });
-    }
-    if (pool === 'weak') pool = weakTypes();
-    startQuiz({ level: deck[2].level, pool, n: +n.value, title: deck[1], back: '#drill', backName: 'Drill', all: m.value === 'all' });
-  };
+  const decks = Object.fromEntries(DECKS().map(d => [d[0], d])), missed = missedPhotos().length, passed = passedQuizzes().length;
+  const seen = Object.keys(TYPES).filter(t => acc('type', t) != null).length;
+  const seg = (name, legend, opts, note) => `<fieldset><legend>${legend}</legend><div class="seg">${opts.map(([v, l]) => `<label><input type="radio" name="${name}" value="${v}"${drillPrefs[name] === v ? ' checked' : ''}><span>${l}</span></label>`).join('')}</div>${note ? `<p class="note">${note}</p>` : ''}</fieldset>`;
+  const deck = (k, note, off, side) => `<button class="deck" type="button" data-deck="${k}"${off ? ' disabled' : ''}><span><b>${esc(decks[k][1])}</b>${note ? `<span class="note">${note}</span>` : ''}</span><span class="end">${side || ''}${off ? '' : '<span class="go">Start</span>'}</span></button>`;
+  const s = n => n === 1 ? '' : 's';
+  $app.innerHTML = `<div class="wrap phead"><h1>Drill</h1><p>Pick a deck to start. Types you miss come up more often.</p></div>
+  <div class="wrap panel"><div class="sets">
+  ${seg('n', 'Questions', ['10', '20', '40', '80'].map(x => [x, x]))}
+  ${seg('mode', 'Answers to choose from', [['4', 'Four look-alikes'], ['all', 'The whole deck']], 'The whole deck is harder, because there are more names to rule out.')}</div>
+  <div class="decks"><section><h2>From your progress</h2><div class="list">
+  ${deck('passed', passed ? `Mixes ${passed} lesson${s(passed)} and asks for the most exact answer you’ve been taught.` : 'Opens when you pass a lesson’s quiz with 80%.', !passed)}
+  ${deck('review', missed ? `${missed} photo${s(missed)}. Each one stays until you get it right.` : 'Empty. Photos you miss will collect here.', !missed)}
+  ${deck('weak-type', seen >= 4 ? 'The types you get wrong most.' : 'Answer questions on four or more types to fill this.', seen < 4)}</div></section>
+  <section><h2>Everything</h2><div class="list">
+  ${deck('fam-all', `${Object.keys(FAMILIES).length} families, from the ATR to the A380`)}${deck('type-all', `${Object.keys(TYPES).length} types, down to the exact variant`)}${deck('maker', 'Airbus or Boeing')}${deck('bins', 'How many engines, and where')}</div></section></div>
+  <section><h2 class="sec">By lesson</h2><div class="decks bylesson">${STAGES.map(st => [st, st.lessons.filter(id => decks['l-' + id])]).filter(x => x[1].length).map(([st, ids]) => `<section><h3>${esc(st.name)}</h3><div class="list">${ids.map(id => deck('l-' + id, '', false, lessonStatus(id))).join('')}</div></section>`).join('')}</div></section></div>`;
+  $app.querySelectorAll('.seg input').forEach(i => i.addEventListener('change', () => { drillPrefs[i.name] = i.value; try { localStorage.setItem(KEY + '.drill', JSON.stringify(drillPrefs)); } catch (e) {} }));
+  $app.querySelectorAll('.deck').forEach(b => b.addEventListener('click', () => { startDeck(decks[b.dataset.deck]); window.scrollTo({ top: 0 }); }));
+}
+function startDeck([, title, quiz]) {
+  const cfg = { title, n: +drillPrefs.n, all: drillPrefs.mode === 'all', back: '#drill', backName: 'drills' };
+  if (quiz.pool === 'passed') return startQuiz({ ...cfg, mix: passedMix() });
+  if (quiz.pool === 'review') {
+    const missed = missedPhotos(), ts = [...new Set(missed.map(i => BYID[i].t))];
+    const extra = ts.flatMap(t => lookalikes(t).map(x => x[0]).filter(o => TYPES[o]));
+    return startQuiz({ ...cfg, level: 'type', pool: [...new Set([...ts, ...extra])].filter(x => quizzable(x).length), photoIds: shuffle(missed), n: Math.min(cfg.n, missed.length) });
+  }
+  startQuiz({ ...cfg, level: quiz.level, pool: quiz.pool === 'weak' ? weakTypes() : quiz.pool });
 }
 
 // ---------- progress ----------
+// practised items get a bar; the rest are just listed
 function bars(level, keys) {
-  return `<div class="bars">${keys.map(k => { const a = acc(level, k), n = (S.stats[level + ':' + k] || []).length;
-    const href = level === 'type' ? `#type-${k}` : level === 'family' ? `#fam-${k}` : null;
-    return `<div class="barrow"><span>${href ? `<a href="${href}">${esc(nameOf(level, k))}</a>` : esc(nameOf(level, k))}</span><span class="track"><i class="${a >= 0.8 ? 'ok' : ''}" style="width:${a == null ? 0 : Math.max(3, a * 100)}%"></i></span><span class="n">${a == null ? '—' : Math.round(a * 100) + '%'}${n ? ` · ${n}` : ''}</span></div>`; }).join('')}</div>`;
+  const link = k => { const href = level === 'type' ? `#type-${k}` : level === 'family' ? `#fam-${k}` : null, n = esc(nameOf(level, k)); return href ? `<a href="${href}">${n}</a>` : n; };
+  const seen = keys.filter(k => acc(level, k) != null), rest = keys.filter(k => acc(level, k) == null);
+  return (seen.length ? `<div class="bars">${seen.map(k => { const a = acc(level, k), h = S.stats[level + ':' + k];
+    return `<div class="barrow"><span>${link(k)}</span><span class="track"><i class="${a >= 0.8 ? 'ok' : ''}" style="width:${Math.max(2, a * 100)}%"></i></span><span class="n">${h.reduce((x, y) => x + y, 0)} of ${h.length}</span></div>`; }).join('')}</div>` : '')
+    + (rest.length ? `<p class="note unseen">${seen.length ? 'Not quizzed yet' : 'None quizzed yet'}: ${rest.map(link).join(', ')}</p>` : '');
 }
 const describe = P => { const l = Object.keys(P.lessons).length, p = Object.keys(P.ph).length; return `${l} lesson${l === 1 ? '' : 's'} and ${p} photo${p === 1 ? '' : 's'}`; };
 function setupTransfer(undo) {
@@ -570,13 +576,13 @@ function setupTransfer(undo) {
 }
 function viewProgress(undo) {
   const conf = Object.entries(S.conf).sort((a, b) => b[1] - a[1]).slice(0, 10);
-  $app.innerHTML = `<section class="lhead"><div class="wrap"><h1>Progress</h1><p>Accuracy over your last 10 sightings of each layout, manufacturer, family and type. Green means 80% or better.</p></div></section>
-  <div class="wrap panel">${conf.length ? `<div><h2>Your most common mix-ups</h2><div class="bars" style="margin-top:10px">${conf.map(([k, v]) => { const [lvl, pair] = k.split(':'); const [a, b] = pair.split('|');
-    return `<div class="barrow wide"><span>${esc(nameOf(lvl, a))} ↔ ${esc(nameOf(lvl, b))}</span><span class="note">${md((lvl === 'type' || lvl === 'family') ? (pairTip(a, b) || '') : '')}</span><span class="n">${v}×</span></div>`; }).join('')}</div></div>` : ''}
-  <div class="cols"><div><h2 style="margin-bottom:10px">Engine layouts</h2>${bars('bin', Object.keys(BINS))}</div><div><h2 style="margin-bottom:10px">Manufacturers</h2>${bars('maker', [...new Set(Object.values(FAMILIES).map(f => f.maker))])}</div></div>
-  <div class="cols"><div><h2 style="margin-bottom:10px">Families</h2>${bars('family', Object.keys(FAMILIES))}</div><div><h2 style="margin-bottom:10px">Types</h2>${bars('type', Object.keys(TYPES))}</div></div>
+  $app.innerHTML = `<div class="wrap phead"><h1>Progress</h1><p>${allLessons.filter(id => lessonScore(id) >= 0.8).length} of ${allLessons.length} lessons passed, ${Object.keys(S.ph).length.toLocaleString()} of ${PHOTOS.length.toLocaleString()} photos seen. Bars count your last 10 answers for each; green is 80% or better.</p></div>
+  <div class="wrap panel">${conf.length ? `<div><h2>Your most common mix-ups</h2><ul class="mix">${conf.map(([k, v]) => { const [lvl, pair] = k.split(':'); const [a, b] = pair.split('|');
+    return `<li><b>${esc(nameOf(lvl, a))} and ${esc(nameOf(lvl, b))}</b><span class="note tip">${md((lvl === 'type' || lvl === 'family') ? (pairTip(a, b) || '') : '')}</span><span class="note">${v === 1 ? 'once' : v + ' times'}</span></li>`; }).join('')}</ul></div>` : ''}
+  <div class="cols"><div><h2>Engine layouts</h2>${bars('bin', Object.keys(BINS))}</div><div><h2>Manufacturers</h2>${bars('maker', [...new Set(Object.values(FAMILIES).map(f => f.maker))])}</div></div>
+  <div class="cols"><div><h2>Families</h2>${bars('family', Object.keys(FAMILIES))}</div><div><h2>Types</h2>${bars('type', Object.keys(TYPES))}</div></div>
   <div class="transfer"><h2>Move to another device</h2><p>Progress is kept in this browser only. To carry it over, download or copy a save here, then open this page on the other device and load it.</p>
-  <div class="opts"><button class="btn" id="tdown">Download save file</button><button class="btn quiet" id="tcopy">Copy as text</button><button class="btn quiet" id="topen">Load save file</button><input type="file" id="tfile" accept=".json,.txt,application/json,text/plain" hidden></div>
+  <div class="acts"><button class="btn quiet" id="tdown">Download save file</button><button class="btn quiet" id="tcopy">Copy as text</button><button class="btn quiet" id="topen">Load save file</button><input type="file" id="tfile" accept=".json,.txt,application/json,text/plain" hidden></div>
   <label for="tbox">Or paste a copied save</label><textarea id="tbox" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
   <div><button class="btn quiet" id="tload">Load pasted save</button></div><div id="tmsg" role="status"></div></div>
   <div><button class="btn quiet" id="reset">Reset all progress</button> <span class="note" id="rmsg"></span></div></div>`;
@@ -587,8 +593,8 @@ function viewProgress(undo) {
 
 // ---------- credits ----------
 function viewCredits() {
-  $app.innerHTML = `<section class="lhead"><div class="wrap"><h1>Credits</h1><p>All ${PHOTOS.length} photos come from Wikimedia Commons under the licences shown. Thanks to every photographer.</p></div></section>
-  <div class="wrap panel"><h2 class="sec">Drawings</h2><p>The blueprint drawings are simplified redrawings of the three-view drawings that Airbus, Boeing, Embraer, Bombardier, De Havilland Canada, ATR and COMAC publish for airport planning. Three were traced from other sources and are shared under those sources’ licences: the Superjet 100 from a <a href="https://commons.wikimedia.org/wiki/File:SSJ100_Three_views_drawing_(5476115362).jpg" target="_blank" rel="noopener">three-view drawing</a> by SuperJet International (CC BY-SA 2.0); the Fokker 100 (and the Fokker 70 derived from it) from a <a href="https://commons.wikimedia.org/wiki/File:Fokker_100,_Air_Berlin_(Germania)_JP6351003.jpg" target="_blank" rel="noopener">photo</a> by Aldo Bidini (GFDL 1.2); the BAe 146 / Avro RJ from a <a href="https://commons.wikimedia.org/wiki/File:British_Aerospace_BAe-146-200A,_Air_France_Express_(CityJet)_AN0191708.jpg" target="_blank" rel="noopener">photo</a> by JetPix (GFDL 1.2).</p><h2 class="sec">Photos</h2><div class="scroll"><table id="credits"><thead><tr><th>Aircraft</th><th>Photographer</th><th>Licence</th><th>Source</th></tr></thead><tbody>${PHOTOS.map(p => `<tr><td>${esc(TYPES[p.t].name)}</td><td>${esc(p.by)}</td><td>${esc(p.lic)}</td><td><a href="${esc(p.src)}" target="_blank" rel="noopener">Commons page</a></td></tr>`).join('')}</tbody></table></div></div>`;
+  $app.innerHTML = `<div class="wrap phead"><h1>Credits</h1><p>All ${PHOTOS.length} photos come from Wikimedia Commons under the licences shown. Thanks to every photographer.</p></div>
+  <div class="wrap panel"><div><h2 class="sec">Drawings</h2><p class="prose" style="margin:0">The blueprint drawings are simplified redrawings of the three-view drawings that Airbus, Boeing, Embraer, Bombardier, De Havilland Canada, ATR and COMAC publish for airport planning. Three were traced from other sources and are shared under those sources’ licences: the Superjet 100 from a <a href="https://commons.wikimedia.org/wiki/File:SSJ100_Three_views_drawing_(5476115362).jpg" target="_blank" rel="noopener">three-view drawing</a> by SuperJet International (CC BY-SA 2.0); the Fokker 100 (and the Fokker 70 derived from it) from a <a href="https://commons.wikimedia.org/wiki/File:Fokker_100,_Air_Berlin_(Germania)_JP6351003.jpg" target="_blank" rel="noopener">photo</a> by Aldo Bidini (GFDL 1.2); the BAe 146 / Avro RJ from a <a href="https://commons.wikimedia.org/wiki/File:British_Aerospace_BAe-146-200A,_Air_France_Express_(CityJet)_AN0191708.jpg" target="_blank" rel="noopener">photo</a> by JetPix (GFDL 1.2).</p></div><div><h2 class="sec">Photos</h2><div class="scroll"><table id="credits"><thead><tr><th>Aircraft</th><th>Photographer</th><th>Licence</th><th>Source</th></tr></thead><tbody>${PHOTOS.map(p => `<tr><td>${esc(TYPES[p.t].name)}</td><td>${esc(p.by)}</td><td>${esc(p.lic)}</td><td><a href="${esc(p.src)}" target="_blank" rel="noopener">Commons page</a></td></tr>`).join('')}</tbody></table></div></div></div>`;
 }
 
 // ---------- routing ----------
@@ -598,7 +604,7 @@ function route() {
   document.querySelectorAll('header nav a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + navKey));
   document.querySelectorAll('header nav a[aria-current]').forEach(a => a.setAttribute('aria-current', 'page'));
   if (h.startsWith('lesson-')) viewLesson(h.slice(7));
-  else if (h.startsWith('quiz-')) { const id = h.slice(5), L = LESSONS[id]; if (!L) return viewHome(); if (!L.quiz) return viewLesson(id); startQuiz({ ...L.quiz, title: L.title, back: L.blocks.length ? '#lesson-' + id : '#home', backName: L.blocks.length ? 'Lesson' : 'Course', lesson: id }); }
+  else if (h.startsWith('quiz-')) { const id = h.slice(5), L = LESSONS[id]; if (!L) return viewHome(); if (!L.quiz) return viewLesson(id); startQuiz({ ...L.quiz, title: L.title, back: L.blocks.length ? '#lesson-' + id : '#home', backName: L.blocks.length ? 'lesson' : 'course', lesson: id }); }
   else if (h.startsWith('type-')) viewType(h.slice(5));
   else if (h.startsWith('fam-')) viewFamily(h.slice(4));
   else if (h === 'guide') viewGuide();
@@ -606,12 +612,16 @@ function route() {
   else if (h === 'progress') viewProgress();
   else if (h === 'credits') viewCredits();
   else viewHome();
+  const h1 = $app.querySelector('h1'), name = h.startsWith('quiz-') && Q ? Q.title : h1 && h !== 'home' ? h1.textContent : '';
+  document.title = name ? `${name} | Airliner ID` : 'Airliner ID';
   if (!h.startsWith('quiz-')) window.scrollTo({ top: 0 });
 }
 addEventListener('hashchange', route);
+// Drills run without changing the hash, so a link back to the current page needs a push.
+addEventListener('click', e => { const l = e.target.closest('a[href^="#"]'); if (l && l.getAttribute('href') === location.hash && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); route(); } });
 addEventListener('keydown', e => {
   if (!Q || !Q.cur || !document.getElementById('ch')) return;
-  if (e.target.tagName === 'SELECT' || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (!Q.cur.answered && /^[1-9]$/.test(e.key)) { const o = Q.cur.opts[+e.key - 1]; if (o) answer(o); }
   else if (Q.cur.answered && (e.key === 'Enter' || e.key === ' ') && document.getElementById('nx')) { e.preventDefault(); advance(); }
 });
@@ -619,6 +629,6 @@ addEventListener('keydown', e => {
 fetch('photos.json', { cache: 'no-cache' }).then(r => r.json()).then(list => {
   PHOTOS = list.filter(p => TYPES[p.t]);
   PHOTOS.forEach(p => { BYID[p.id] = p; (BYTYPE[p.t] = BYTYPE[p.t] || []).push(p); });
-  try { route(); } catch (e) { console.error(e); $app.innerHTML = `<div class="wrap" style="padding:40px 16px">Something went wrong drawing this page: <code>${esc(e.message)}</code>. <a href="#home">Back to the course</a></div>`; }
-}).catch(e => { console.error(e); $app.innerHTML = '<div class="wrap" style="padding:40px 16px">Couldn’t load the photo list. Reload to try again.</div>'; });
+  try { route(); } catch (e) { console.error(e); $app.innerHTML = `<div class="wrap msg">Something went wrong drawing this page: <code>${esc(e.message)}</code>. <a href="#home">Back to the course</a></div>`; }
+}).catch(e => { console.error(e); $app.innerHTML = '<div class="wrap msg">Couldn’t load the photo list. Reload to try again.</div>'; });
 }

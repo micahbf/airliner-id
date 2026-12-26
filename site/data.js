@@ -1,4 +1,4 @@
-// Curriculum content for the airliner ID trainer.
+// Curriculum content for the Airliner ID course.
 // Every factual claim here was checked against manufacturer airport-planning documents,
 // type-certificate data sheets or spotter references: see ../research/*.md for sources.
 // Families → types → lessons (lessons.js). Photos live in photos.json (t = type key).
@@ -10,8 +10,8 @@ const BINS = {
   rear: { name: '2 on the tail', tip: 'Engines on the rear fuselage, always with a T-tail. CRJ, ERJ, Fokker 70/100, MD-80/90, 717, C909.' },
   tri: { name: '3 engines', tip: 'Two under the wing plus one built into the base of the fin. DC-10 and MD-11.' },
   quad: { name: '4 engines', tip: '747, A340 and A380 — or, on a small high-wing jet with a T-tail, the BAe 146 / Avro RJ.' },
-  narrow: { name: '2 under wing · single aisle', tip: 'Slim body, two wheels per main leg (757 aside). A320 family, 737, A220, 757, E-Jets, C919 and the Russian Superjet.' },
-  widetwin: { name: '2 under wing · twin aisle', tip: 'Fat, deep body with four- or six-wheel main bogies. 767, 777, 787, A330, A350.' },
+  narrow: { name: '2 under wing (single aisle)', tip: 'Slim body, two wheels per main leg (757 aside). A320 family, 737, A220, 757, E-Jets, C919 and the Russian Superjet.' },
+  widetwin: { name: '2 under wing (twin aisle)', tip: 'Fat, deep body with four- or six-wheel main bogies. 767, 777, 787, A330, A350.' },
 };
 
 // Main landing gear. Each main "leg" is one strut; it ends either in a single axle (two wheels side by side)
@@ -111,10 +111,10 @@ const BINTELLS = (() => {
 })();
 
 const HOW = [
-  ['Learn where to look', 'Each lesson teaches a few decisive features with annotated photos, to-scale side profiles and comparison tables. **Quick checks** inside the lesson make you retrieve what you just read.'],
-  ['Coarse to fine', 'Engine layout → manufacturer → family → individual type. Each step narrows the options so the next one is easier.'],
-  ['Contrast, not memorisation', 'Look-alikes are taught side by side. Quiz choices come from each plane’s real look-alikes, and a wrong answer shows you the plane you picked next to the right one.'],
-  ['Spaced, weighted practice', 'Types you miss come up more often, and photos you got wrong come back in the review deck until you get them right.'],
+  ['Lessons', 'Annotated photos, side views drawn to scale and comparison tables, with a quick check after each idea.'],
+  ['Order', 'Engine layout first, then manufacturer, family and exact type. Each step narrows down the next.'],
+  ['Quizzes', 'Wrong options are real look-alikes. Miss one and you see your answer next to the right one.'],
+  ['Drills', 'Types you miss come up more often. Photos you miss stay in their own deck until you get them right.'],
 ];
 
 const FAMILIES = {

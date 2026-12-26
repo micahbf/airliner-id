@@ -24,15 +24,15 @@ const SPOTS = {
 const ALL_AIRBUS_BOEING = ['a220', 'a320f', 'a330', 'a340', 'a350', 'a380', 'b737', 'b747', 'b757', 'b767', 'b777', 'b787'];
 
 const STAGES = [
-  { name: 'How to look', blurb: 'The vocabulary, then the first, coarse sort by engine layout. Five seconds of looking at the right things beats a minute of staring.', lessons: ['anatomy', 'shape'] },
+  { name: 'How to look', blurb: 'The vocabulary, then the first, coarse sort by engine layout.', lessons: ['anatomy', 'shape'] },
   { name: 'Airbus or Boeing?', blurb: 'The two giants build most of what you will see. A handful of features give the maker away from almost any angle.', lessons: ['noses', 'maker2'] },
   { name: 'Single-aisle families', blurb: 'The workhorses: 737 and A320 first, then the jets that get mistaken for them.', lessons: ['b737a320', 'narrows'] },
   { name: 'Widebody families', blurb: 'Twin-aisle jets, four-engined giants and the last trijets.', lessons: ['widetwins', 'quads'] },
-  { name: 'Regional families', blurb: 'Rear-engined jets and turboprops — then a checkpoint across every family.', lessons: ['rear', 'props', 'famexam'] },
-  { name: 'Types: Airbus single-aisles', blurb: 'Same nose, same wing, different lengths and engines. Exits and doors do most of the work.', lessons: ['t-a220', 't-a320len', 't-neo'] },
-  { name: 'Types: the 737', blurb: 'Three generations, eleven lengths. Decide the generation first, then the length.', lessons: ['t-737gen', 't-737len'] },
-  { name: 'Types: widebodies', blurb: 'Wheels, wingtips and length separate almost every widebody variant.', lessons: ['t-a330a340', 't-a350a380', 't-777', 't-787', 't-boe-older', 't-douglas'] },
-  { name: 'Types: regionals', blurb: 'Small jets and turboprops: exits, windows and blade counts.', lessons: ['t-ejet', 't-crjerj', 't-props', 't-others'] },
+  { name: 'Regional families', blurb: 'Rear-engined jets and turboprops, then a checkpoint across every family.', lessons: ['rear', 'props', 'famexam'] },
+  { name: 'Airbus single-aisle types', blurb: 'Same nose, same wing, different lengths and engines. Exits and doors do most of the work.', lessons: ['t-a220', 't-a320len', 't-neo'] },
+  { name: '737 types', blurb: 'Three generations, eleven lengths. Decide the generation first, then the length.', lessons: ['t-737gen', 't-737len'] },
+  { name: 'Widebody types', blurb: 'Wheels, wingtips and length separate almost every widebody variant.', lessons: ['t-a330a340', 't-a350a380', 't-777', 't-787', 't-boe-older', 't-douglas'] },
+  { name: 'Regional types', blurb: 'Small jets and turboprops: exits, windows and blade counts.', lessons: ['t-ejet', 't-crjerj', 't-props', 't-others'] },
   { name: 'Final exam', blurb: 'Every type, mixed, with look-alike choices.', lessons: ['final'] },
 ];
 
@@ -88,7 +88,7 @@ const LESSONS = {
       { k: 'note', t: 'Now the exception. The next jet stands on **four-wheel bogies** — but don’t stop at the gear. Use the door test.' },
       { k: 'check', id: 'b757-200-06', t: 'b757-200', q: 'Four-wheel bogies. One aisle or two?', opts: ['One aisle', 'Two aisles'], ans: 'One aisle', why: 'A **757**: the doors still reach half way up a slim body, so it’s single-aisle. It’s the one single-aisle airliner with bogies — long, heavy and tall on its legs. When the gear and the body disagree, trust the body.' },
       { k: 'check', id: 'rj100-05', t: 'rj', q: 'Which engine layout?', opts: ['Propellers', '4 engines', '2 on the tail'], ans: '4 engines', why: 'A **BAe 146 / Avro RJ**: four jet engines under a high wing with a T-tail. The one jet that breaks the “high wing means turboprop” rule.' },
-      { k: 'check', id: 'md11-04', t: 'md11', q: 'Which engine layout?', opts: ['2 under wing · twin aisle', '3 engines', '4 engines'], ans: '3 engines', why: 'An **MD-11**: two engines under the wing and a third built into the base of the fin.' },
+      { k: 'check', id: 'md11-04', t: 'md11', q: 'Which engine layout?', opts: ['2 under wing (twin aisle)', '3 engines', '4 engines'], ans: '3 engines', why: 'An **MD-11**: two engines under the wing and a third built into the base of the fin.' },
     ],
     takeaways: ['One question: how many engines, and where? Six answers.', 'One aisle or two: a door fills about half the body height on a single-aisle, a third on a twin-aisle.', 'Gear: two wheels per leg = single aisle (757 aside); a four- or six-wheel bogie = twin aisle.', 'High wing + props = turboprop. High wing + four jets = BAe 146.'],
     quiz: { level: 'bin', pool: 'all', n: 15 },
