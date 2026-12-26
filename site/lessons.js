@@ -133,7 +133,7 @@ const LESSONS = {
       { k: 'check', id: 'a330-300-06', t: 'a330-300', q: 'A single blade on the wingtip, so check the cockpit windows. Airbus or Boeing?', opts: ['Airbus', 'Boeing'], ans: 'Airbus', why: 'Airbus: both makers use a single winglet, but the blunt nose and level window line are Airbus. (It’s an A330-300.)' },
     ],
     takeaways: ['Fence or curved tip: Airbus.', 'Raked, split or plain tip: Boeing.', 'Single upright winglet: could be either, so check the cockpit windows (level: Airbus; V kink: Boeing).', 'Sawtooth engine edges: Boeing. Smooth edges prove nothing.'],
-    quiz: { level: 'maker', pool: ALL_AIRBUS_BOEING, n: 20 },
+    quiz: { level: 'maker', pool: ALL_AIRBUS_BOEING, n: 20, title: 'Airbus or Boeing?', covers: 'all of Stage 2: noses, cockpit windows, wingtips and engines' },
   },
   b737a320: {
     title: '737 vs A320: the classic confusion', time: '10 min',

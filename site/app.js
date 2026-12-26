@@ -453,7 +453,7 @@ function viewHome() {
   ${STAGES.map((s, si) => `<section class="stage"><div><h2>Stage ${si + 1}: ${esc(s.name)}</h2>${s.blurb ? `<p>${md(s.blurb)}</p>` : ''}</div><ul class="rows">${s.lessons.map(id => {
     const L = LESSONS[id], t = lessonThumb(id), read = L.blocks.length;
     return `<li class="row">${t ? `<img class="thumb" src="${esc(t.f)}" alt="" loading="lazy">` : `<div class="thumb ico">${thumbSVG()}</div>`}<div><h3><a href="#${read ? 'lesson' : 'quiz'}-${id}">${esc(L.title)}</a></h3>
-    <div class="note">${esc(L.time)}, ${L.quiz ? L.quiz.n + ' questions' : 'no quiz'}</div></div>${lessonStatus(id) || '<span></span>'}${L.quiz ? `<a class="btn quiet" href="#quiz-${id}" aria-label="Quiz: ${esc(L.title)}">Quiz</a>` : '<span></span>'}</li>`;
+    <div class="note">${esc(L.time)}, ${L.quiz ? L.quiz.n + ' questions' + (L.quiz.covers ? ' on ' + esc(L.quiz.covers.split(':')[0]) : '') : 'no quiz'}</div></div>${lessonStatus(id) || '<span></span>'}${L.quiz ? `<a class="btn quiet" href="#quiz-${id}" aria-label="Quiz: ${esc(L.quiz.title || L.title)}">Quiz</a>` : '<span></span>'}</li>`;
   }).join('')}</ul></section>`).join('')}</div>${done ? how : ''}`;
 }
 
@@ -464,7 +464,7 @@ function viewLesson(id) {
   $app.innerHTML = `<div class="wrap phead"><div class="crumb">Stage ${STAGES.findIndex(s => s.lessons.includes(id)) + 1}: ${esc(STAGES.find(s => s.lessons.includes(id)).name)}, ${esc(L.time)}</div><h1>${esc(L.title)}</h1><p>${md(L.intro)}</p></div>
   <div class="wrap lbody">${L.blocks.map(block).join('')}
   ${L.takeaways ? `<h2 class="sec">To remember</h2><ul class="take">${L.takeaways.map(x => `<li>${md(x)}</li>`).join('')}</ul>` : ''}
-  ${L.quiz ? `<div class="cta"><div>${L.quiz.n} photos drawn from this lesson. Score 80% to pass.</div><a class="btn" href="#quiz-${id}">Start the quiz</a></div>`
+  ${L.quiz ? `<div class="cta"><div>${L.quiz.covers ? `<b>${esc(L.quiz.title)}</b> ${L.quiz.n} photos covering ${esc(L.quiz.covers)}.` : `${L.quiz.n} photos drawn from this lesson.`} Score 80% to pass.</div><a class="btn" href="#quiz-${id}">Start the quiz</a></div>`
   : `<div class="cta"><div>No quiz for this one. ${L.note ? md(L.note) : 'It sets up the vocabulary; every quiz after it uses it.'}</div><a class="btn" id="markread" href="#lesson-${next}">Next lesson</a></div>`}
   <div class="pn">${prev ? `<a href="#lesson-${prev}">Previous: ${esc(LESSONS[prev].title)}</a>` : '<span></span>'}${next && L.quiz ? `<a href="#lesson-${next}">Next: ${esc(LESSONS[next].title)}</a>` : ''}</div></div>`;
   for (const el of $app.querySelectorAll('h2, h3')) { if (el.matches('h2')) break; el.setAttribute('aria-level', 2); }   // small headings before the first big one
@@ -634,7 +634,7 @@ const DECKS = () => [
   ['weak-type', 'My weakest types', { level: 'type', pool: 'weak' }],
   ['fam-all', 'Every family', { level: 'family', pool: 'all' }],
   ['type-all', 'Every type', { level: 'type', pool: 'all' }],
-  ['maker', 'Who built it?', LESSONS.maker2.quiz],
+  ['maker', LESSONS.maker2.quiz.title, LESSONS.maker2.quiz],
   ['bins', 'Engine layout', LESSONS.shape.quiz],
   ...allLessons.filter(id => LESSONS[id].quiz && !['shape', 'maker2', 'famexam', 'final'].includes(id)).map(id => ['l-' + id, LESSONS[id].title, LESSONS[id].quiz]),
 ];
@@ -668,7 +668,7 @@ function viewDrill() {
   ${deck('review', missed ? `${missed} photo${s(missed)}. Each one stays until you get it right.` : 'Empty. Photos you miss will collect here.', !missed)}
   ${deck('weak-type', seen >= 4 ? 'The types you get wrong most.' : 'Answer questions on four or more types to fill this.', seen < 4)}</div></section>
   <section><h2>Everything</h2><div class="list">
-  ${deck('fam-all', `${Object.keys(FAMILIES).length} families, from the ATR to the A380`)}${deck('type-all', `${Object.keys(TYPES).length} types, down to the exact variant`)}${deck('maker', 'Airbus or Boeing')}${deck('bins', 'How many engines, and where')}</div></section></div>
+  ${deck('fam-all', `${Object.keys(FAMILIES).length} families, from the ATR to the A380`)}${deck('type-all', `${Object.keys(TYPES).length} types, down to the exact variant`)}${deck('maker', 'Noses, cockpit windows, wingtips and engines')}${deck('bins', 'How many engines, and where')}</div></section></div>
   <section><h2 class="sec">By lesson</h2><div class="decks bylesson">${STAGES.map(st => [st, st.lessons.filter(id => decks['l-' + id])]).filter(x => x[1].length).map(([st, ids]) => `<section><h3>${esc(st.name)}</h3><div class="list">${ids.map(id => deck('l-' + id, '', false, lessonStatus(id))).join('')}</div></section>`).join('')}</div></section></div>`;
   $app.querySelectorAll('.seg input').forEach(i => i.addEventListener('change', () => { drillPrefs[i.name] = i.value; try { localStorage.setItem(KEY + '.drill', JSON.stringify(drillPrefs)); } catch (e) {} }));
   $app.querySelectorAll('.deck').forEach(b => b.addEventListener('click', () => { startDeck(decks[b.dataset.deck]); window.scrollTo({ top: 0 }); }));
@@ -752,7 +752,7 @@ function route(moveFocus = true) {
   document.querySelectorAll('header nav a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + navKey));
   document.querySelectorAll('header nav a[aria-current]').forEach(a => a.setAttribute('aria-current', 'page'));
   if (h.startsWith('lesson-')) viewLesson(h.slice(7));
-  else if (h.startsWith('quiz-')) { const id = h.slice(5), L = LESSONS[id]; if (!L) return viewHome(); if (!L.quiz) return viewLesson(id); startQuiz({ ...L.quiz, title: L.title, back: L.blocks.length ? '#lesson-' + id : '#home', backName: L.blocks.length ? 'lesson' : 'course', lesson: id }); }
+  else if (h.startsWith('quiz-')) { const id = h.slice(5), L = LESSONS[id]; if (!L) return viewHome(); if (!L.quiz) return viewLesson(id); startQuiz({ ...L.quiz, title: L.quiz.title || L.title, back: L.blocks.length ? '#lesson-' + id : '#home', backName: L.blocks.length ? 'lesson' : 'course', lesson: id }); }
   else if (h.startsWith('type-')) viewType(h.slice(5));
   else if (h.startsWith('fam-')) viewFamily(h.slice(4));
   else if (h.startsWith('sync-')) viewJoin(h.slice(5));
