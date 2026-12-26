@@ -9,7 +9,7 @@ python3 -m http.server 8765 -d site
 # open http://localhost:8765
 ```
 
-Any static host works if you deploy the `site/` folder as is. Progress is saved in the browser's localStorage under `airliner-id.v2`. To move it to another device, use the Progress page: download a save file or copy it as text, then load it there. Loading replaces that device's progress (with an Undo).
+Any static host works if you deploy the `site/` folder as is. Progress is saved in the browser's localStorage under `airliner-id.v2`. The Progress page can sync it across devices (see below), or save and load it by hand as a file or text. Loading replaces that device's progress (with an Undo).
 
 ## Course
 
@@ -39,8 +39,10 @@ site/
   data.js         BINS, GEAR, WINGTIPS, MAKERTELLS, HOW, FAMILIES, TYPES (tells + spec), PAIRS (look-alike tips), PROFILES (length, doors and exits)
   drawings.js     generated aircraft outlines for every diagram (S side, F front, G plan and gear)
   lessons.js      HOME_HERO, SPOTS (photo hotspots), STAGES, LESSONS
+  qr.js           vendored qrcode-generator 2.0.4 (MIT), loaded only to show the sync link
   photos.json     generated photo manifest: id, type, file, size, credit, hero/nq flags
   img/            generated photos, 960px JPEG
+sync/             Cloudflare Worker that stores synced progress
 research/         fact-check notes with sources (Boeing/Douglas, Airbus/COMAC/Sukhoi, regionals)
 tools/
   plan3.txt       key | sample size | Wikimedia Commons categories, for every type
@@ -51,6 +53,15 @@ tools/
   cache/          downloaded candidates (gitignored)
   sheets/         contact sheets for review (gitignored)
 ```
+
+## Sync
+
+There are no accounts. Turning on sync makes a random code, and every device that opens the `#sync-<code>` link shares one save. The code is the only credential, so the link should be kept private.
+
+- `sync/worker.js` keeps one Durable Object per code, holding the save and a version number. A write must name the version it is based on, or it gets a 409.
+- `app.js` syncs on load, when the tab is shown or hidden, and 5 seconds after a change. If two devices have both changed, it merges them entry by entry (`mergeProgress`).
+- Deploy with `cd sync && npx wrangler deploy`. Pushing to `main` deploys only the site. If the Worker's address changes, update `SYNC_URL` in `app.js`.
+- To run it locally, use `npx wrangler dev --port 8787` in `sync/`. The site uses that when served from `localhost`.
 
 ## Adding a type or more photos
 

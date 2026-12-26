@@ -13,7 +13,10 @@ let PHOTOS = [], BYID = {}, BYTYPE = {};
 const KEY = 'airliner-id.v2';
 let S = { stats: {}, lessons: {}, conf: {}, ph: {}, checks: {} };
 try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const save = () => { store(); syncSoon(); };
+// another tab saved: carry on from its progress, so an older tab never writes stale answers back
+addEventListener('storage', e => { if (e.key === KEY && e.newValue) S = JSON.parse(e.newValue); if (e.key === KEY + '.sync') link = JSON.parse(e.newValue); });
 const rec = (level, label, ok) => { const k = level + ':' + label; const a = S.stats[k] || []; a.push(ok ? 1 : 0); S.stats[k] = a.slice(-10); };
 const acc = (level, label) => { const a = S.stats[level + ':' + label]; return a && a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; };
 
@@ -36,6 +39,95 @@ function parseSave(text) {
     conf: keep(P.conf, (k, v) => labels(k, 2) && Number.isInteger(v) && v > 0),
     ph: keep(P.ph, (k, v) => bit(v)),
     checks: obj(P.checks) ? P.checks : {} } };
+}
+
+// ---------- sync ----------
+// Linked devices share one save on a small server (see sync/). The code in the link is the only key to it.
+// link = { code, v, base, at }: v and base are the server's version and this progress when they last agreed.
+const SYNC_URL = location.hostname === 'localhost' ? 'http://localhost:8787/' : 'https://airliner-id-sync.micahbf.workers.dev/';
+let link = null, syncing = null, syncTimer = 0, syncError = false;
+try { link = JSON.parse(localStorage.getItem(KEY + '.sync')); } catch (e) {}
+const storeLink = () => { try { if (link) localStorage.setItem(KEY + '.sync', JSON.stringify(link)); else localStorage.removeItem(KEY + '.sync'); } catch (e) {} };
+const newCode = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+// Three-way merge, entry by entry: whichever side changed since they last agreed wins. If both did, keep the
+// better lesson score, the higher mix-up count, the longer answer history, and "missed" for a photo.
+const BOTH = { lessons: Math.max, conf: Math.max, ph: Math.min, stats: (a, b) => b.length > a.length ? b : a };
+function mergeProgress(base, mine, theirs) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), out = { stats: {}, lessons: {}, conf: {}, ph: {}, checks: {} };
+  Object.keys(BOTH).forEach(part => { const B = base[part] || {}, M = mine[part] || {}, T = theirs[part] || {};
+    new Set([...Object.keys(T), ...Object.keys(M)]).forEach(k => {
+      const v = same(M[k], B[k]) ? T[k] : same(T[k], B[k]) ? M[k] : M[k] == null ? T[k] : T[k] == null ? M[k] : BOTH[part](M[k], T[k]);
+      if (v != null) out[part][k] = v;
+    }); });
+  return out;
+}
+async function syncOnce() {
+  const { code } = link, url = SYNC_URL + code, mustBe = r => { if (!r.ok) throw new Error('sync ' + r.status); return r.json(); };
+  for (let tries = 0; tries < 5; tries++) {
+    const r = await fetch(url, { cache: 'no-store' });
+    const remote = r.status === 404 ? null : await mustBe(r);
+    if (!link || link.code !== code) return;            // unlinked while waiting
+    const before = JSON.stringify(S), base = JSON.parse(link.base || '{}');
+    if (remote && remote.v !== link.v) {
+      const theirs = parseSave(remote.save).progress;
+      S = before === link.base ? theirs : mergeProgress(base, S, theirs);
+      store();
+      if (JSON.stringify(S) === JSON.stringify(theirs)) { link = { ...link, v: remote.v, base: JSON.stringify(S) }; return JSON.stringify(S) !== before; }
+    } else if (remote && before === link.base) return false;
+    const sent = JSON.stringify(S);
+    const w = await fetch(`${url}?base=${remote ? remote.v : 0}`, { method: 'PUT', body: exportSave(), keepalive: sent.length < 60000 });
+    if (w.status === 409) continue;                      // another device got in first: merge with it and try again
+    const { v } = await mustBe(w);
+    if (link && link.code === code) link = { ...link, v, base: sent };
+    return sent !== before;
+  }
+  throw new Error('sync: too busy');
+}
+function sync() {
+  clearTimeout(syncTimer); syncTimer = 0;
+  if (!link) return Promise.resolve();
+  if (syncing) return syncing.then(sync);
+  syncing = syncOnce().then(changed => { syncError = false; if (link) link.at = Date.now(); storeLink(); return changed; }, e => { console.warn(e); syncError = true; })
+    .then(changed => { syncing = null; showSync(changed); });
+  return syncing;
+}
+function syncSoon() { if (link) { clearTimeout(syncTimer); syncTimer = setTimeout(sync, 5000); } }
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' || syncTimer) sync(); });
+addEventListener('online', sync);
+// redraw pages that show progress, never a quiz or a lesson someone is reading
+function showSync(changed) {
+  const h = location.hash.slice(1) || 'home', el = document.getElementById('syncstate');
+  if (changed && ['home', 'drill', 'progress'].includes(h) && !document.getElementById('ch') && !document.querySelector('.summary')) { const y = scrollY; route(); window.scrollTo({ top: y }); }
+  else if (el) el.textContent = syncState();
+}
+const syncState = () => syncError ? 'Couldn’t reach the sync server. Your progress is safe here, and it will try again.' : link.at ? `Last synced ${new Date(link.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}.` : 'Syncing…';
+const syncLink = () => `${location.origin}${location.pathname}#sync-${link.code}`;
+const syncSection = () => `<div class="transfer" id="sync"><h2>Sync across devices</h2>${link ? `<p>Sync is on. Scan this with your phone’s camera, or open the link on any other device, to link it.</p>
+  <div id="qr"></div><div class="acts"><button class="btn quiet" id="slink">Copy link</button><button class="btn quiet" id="soff">Stop syncing this device</button></div>
+  <p class="note">Anyone with the link can see and change your progress, so keep it private. <span id="syncstate" role="status">${syncState()}</span></p>`
+  : `<p>Get a private link that keeps your progress the same on every device you open it on. No account needed.</p><div><button class="btn" id="son">Turn on sync</button></div>`}</div>`;
+function wireSync() {
+  const $ = id => document.getElementById(id);
+  if (!link) { $('son').onclick = () => { link = { code: newCode(), v: 0, base: '' }; storeLink(); viewProgress(); sync(); $('sync').scrollIntoView({ block: 'center' }); }; return; }
+  $('slink').onclick = async e => { const b = e.target; try { await navigator.clipboard.writeText(syncLink()); b.textContent = 'Copied'; } catch (x) { prompt('Copy this link:', syncLink()); } };
+  $('soff').onclick = () => { link = null; storeLink(); viewProgress(); $('sync').scrollIntoView({ block: 'center' }); };
+  const draw = () => { const q = $('qr'); if (!q || !link) return; const c = qrcode(0, 'M'); c.addData(syncLink()); c.make(); q.innerHTML = c.createSvgTag({ cellSize: 4, margin: 16, scalable: true, alt: 'QR code for the sync link' }); };
+  if (window.qrcode) draw(); else { const s = document.createElement('script'); s.src = 'qr.js'; s.onload = draw; document.head.append(s); }
+}
+// Opening a sync link asks first, so nobody's progress is joined to someone else's by a stray click.
+function viewJoin(code) {
+  const done = () => { history.replaceState(null, '', '#progress'); route(); };
+  if (!/^[\w-]{22}$/.test(code)) { $app.innerHTML = '<div class="wrap phead"><h1>That link is incomplete</h1><p>Copy the whole link from the Progress page on your other device, or scan the code there.</p></div>'; return; }
+  if (link && link.code === code) return done();
+  const has = Object.keys(S.lessons).length || Object.keys(S.ph).length;
+  $app.innerHTML = `<div class="wrap phead"><h1>Sync this device?</h1><p>It will share progress with every other device using this link.${has ? ` The progress already here (${describe(S)}) will be combined with it.` : ''}${link ? ' This replaces the sync link this device uses now.' : ''}</p>
+  <div class="acts" style="margin-top:24px"><button class="btn" id="join">Sync this device</button><a class="btn quiet" href="#home">Not now</a></div><p class="note" id="jmsg" role="status"></p></div>`;
+  document.getElementById('join').onclick = async e => {
+    e.target.disabled = true; const old = link; link = { code, v: 0, base: '' };
+    await sync();
+    if (syncError) { link = old; storeLink(); syncError = false; e.target.disabled = false; document.getElementById('jmsg').textContent = 'Couldn’t reach the sync server. Check your connection and try again.'; return; }
+    done();
+  };
 }
 
 // ---------- labels ----------
@@ -581,14 +673,16 @@ function viewProgress(undo) {
     return `<li><b>${esc(nameOf(lvl, a))} and ${esc(nameOf(lvl, b))}</b><span class="note tip">${md((lvl === 'type' || lvl === 'family') ? (pairTip(a, b) || '') : '')}</span><span class="note">${v === 1 ? 'once' : v + ' times'}</span></li>`; }).join('')}</ul></div>` : ''}
   <div class="cols"><div><h2>Engine layouts</h2>${bars('bin', Object.keys(BINS))}</div><div><h2>Manufacturers</h2>${bars('maker', [...new Set(Object.values(FAMILIES).map(f => f.maker))])}</div></div>
   <div class="cols"><div><h2>Families</h2>${bars('family', Object.keys(FAMILIES))}</div><div><h2>Types</h2>${bars('type', Object.keys(TYPES))}</div></div>
-  <div class="transfer"><h2>Move to another device</h2><p>Progress is kept in this browser only. To carry it over, download or copy a save here, then open this page on the other device and load it.</p>
+  ${syncSection()}
+  <div class="transfer"><h2>Back up by hand</h2><p>Download or copy a save to keep, or load one. Loading replaces the progress here${link ? ' and on every synced device' : ''}.</p>
   <div class="acts"><button class="btn quiet" id="tdown">Download save file</button><button class="btn quiet" id="tcopy">Copy as text</button><button class="btn quiet" id="topen">Load save file</button><input type="file" id="tfile" accept=".json,.txt,application/json,text/plain" hidden></div>
   <label for="tbox">Or paste a copied save</label><textarea id="tbox" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
   <div><button class="btn quiet" id="tload">Load pasted save</button></div><div id="tmsg" role="status"></div></div>
   <div><button class="btn quiet" id="reset">Reset all progress</button> <span class="note" id="rmsg"></span></div></div>`;
   setupTransfer(undo && undo.prev ? undo : null);
+  wireSync();
   const r = document.getElementById('reset'); let armed = false;
-  r.onclick = () => { if (!armed) { armed = true; r.textContent = 'Click again to erase everything'; return; } S = { stats: {}, lessons: {}, conf: {}, ph: {}, checks: {} }; save(); viewProgress(); };
+  r.onclick = () => { if (!armed) { armed = true; r.textContent = link ? 'Click again to erase it on every synced device' : 'Click again to erase everything'; return; } S = { stats: {}, lessons: {}, conf: {}, ph: {}, checks: {} }; save(); viewProgress(); };
 }
 
 // ---------- credits ----------
@@ -607,6 +701,7 @@ function route() {
   else if (h.startsWith('quiz-')) { const id = h.slice(5), L = LESSONS[id]; if (!L) return viewHome(); if (!L.quiz) return viewLesson(id); startQuiz({ ...L.quiz, title: L.title, back: L.blocks.length ? '#lesson-' + id : '#home', backName: L.blocks.length ? 'lesson' : 'course', lesson: id }); }
   else if (h.startsWith('type-')) viewType(h.slice(5));
   else if (h.startsWith('fam-')) viewFamily(h.slice(4));
+  else if (h.startsWith('sync-')) viewJoin(h.slice(5));
   else if (h === 'guide') viewGuide();
   else if (h === 'drill') viewDrill();
   else if (h === 'progress') viewProgress();
@@ -629,6 +724,6 @@ addEventListener('keydown', e => {
 fetch('photos.json', { cache: 'no-cache' }).then(r => r.json()).then(list => {
   PHOTOS = list.filter(p => TYPES[p.t]);
   PHOTOS.forEach(p => { BYID[p.id] = p; (BYTYPE[p.t] = BYTYPE[p.t] || []).push(p); });
-  try { route(); } catch (e) { console.error(e); $app.innerHTML = `<div class="wrap msg">Something went wrong drawing this page: <code>${esc(e.message)}</code>. <a href="#home">Back to the course</a></div>`; }
+  try { route(); sync(); } catch (e) { console.error(e); $app.innerHTML = `<div class="wrap msg">Something went wrong drawing this page: <code>${esc(e.message)}</code>. <a href="#home">Back to the course</a></div>`; }
 }).catch(e => { console.error(e); $app.innerHTML = '<div class="wrap msg">Couldn’t load the photo list. Reload to try again.</div>'; });
 }
