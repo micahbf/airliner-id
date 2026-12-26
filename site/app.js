@@ -17,6 +17,27 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 const rec = (level, label, ok) => { const k = level + ':' + label; const a = S.stats[k] || []; a.push(ok ? 1 : 0); S.stats[k] = a.slice(-10); };
 const acc = (level, label) => { const a = S.stats[level + ':' + label]; return a && a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; };
 
+// ---------- moving progress between devices ----------
+// A save is one JSON object: { app, saved, progress: S }. Loading one replaces this browser's progress.
+const APP = 'airliner-id';
+const exportSave = () => JSON.stringify({ app: APP, saved: new Date().toISOString(), progress: S });
+// Returns { saved, progress }, keeping only well-formed entries, or throws an Error with a message for the reader.
+function parseSave(text) {
+  let d; try { d = JSON.parse(text); } catch (e) { throw new Error('That isn’t a complete save. Check that you copied all of the text.'); }
+  const obj = x => x && typeof x === 'object' && !Array.isArray(x);
+  if (!obj(d) || d.app !== APP || !obj(d.progress)) throw new Error('That isn’t a save from this app.');
+  const keep = (o, ok) => Object.fromEntries(Object.entries(obj(o) ? o : {}).filter(([k, v]) => ok(k, v)));
+  const known = { type: TYPES, family: FAMILIES, bin: BINS, maker: Object.fromEntries(Object.values(FAMILIES).map(f => [f.maker, 1])) };
+  const labels = (k, n) => { const i = k.indexOf(':'), lvl = k.slice(0, i), ls = k.slice(i + 1).split('|'); return Object.hasOwn(known, lvl) && ls.length === n && ls.every(l => Object.hasOwn(known[lvl], l)); };
+  const P = d.progress, bit = v => v === 0 || v === 1;
+  return { saved: new Date(d.saved), progress: {
+    stats: keep(P.stats, (k, v) => labels(k, 1) && Array.isArray(v) && v.length <= 10 && v.every(bit)),
+    lessons: keep(P.lessons, (k, v) => Number.isFinite(v) && v >= 0 && v <= 1),
+    conf: keep(P.conf, (k, v) => labels(k, 2) && Number.isInteger(v) && v > 0),
+    ph: keep(P.ph, (k, v) => bit(v)),
+    checks: obj(P.checks) ? P.checks : {} } };
+}
+
 // ---------- labels ----------
 const famOf = t => TYPES[t].fam;
 const labelOf = (level, t) => level === 'type' ? t : level === 'family' ? famOf(t) : level === 'maker' ? FAMILIES[famOf(t)].maker : FAMILIES[famOf(t)].bin;
@@ -485,13 +506,45 @@ function bars(level, keys) {
     const href = level === 'type' ? `#type-${k}` : level === 'family' ? `#fam-${k}` : null;
     return `<div class="barrow"><span>${href ? `<a href="${href}">${esc(nameOf(level, k))}</a>` : esc(nameOf(level, k))}</span><span class="track"><i class="${a >= 0.8 ? 'ok' : ''}" style="width:${a == null ? 0 : Math.max(3, a * 100)}%"></i></span><span class="n">${a == null ? '—' : Math.round(a * 100) + '%'}${n ? ` · ${n}` : ''}</span></div>`; }).join('')}</div>`;
 }
-function viewProgress() {
+const describe = P => { const l = Object.keys(P.lessons).length, p = Object.keys(P.ph).length; return `${l} lesson${l === 1 ? '' : 's'} and ${p} photo${p === 1 ? '' : 's'}`; };
+function setupTransfer(undo) {
+  const $ = id => document.getElementById(id), msg = $('tmsg'), box = $('tbox'), file = $('tfile');
+  const ask = (text, label, fn) => { msg.textContent = text + ' '; const b = document.createElement('button'); b.className = 'btn quiet'; b.textContent = label; b.onclick = fn; msg.append(b); };
+  const apply = (P, prev) => { S = P; save(); viewProgress({ prev }); };
+  const load = text => {
+    let d; try { d = parseSave(text); } catch (e) { msg.textContent = e.message; return; }
+    const prev = S, go = () => apply(d.progress, prev);
+    if (!Object.keys(S.lessons).length && !Object.keys(S.ph).length) return go();
+    const when = isNaN(d.saved) ? '' : ` from ${d.saved.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`;
+    ask(`This save${when} covers ${describe(d.progress)}. It will replace the progress here, which covers ${describe(S)}.`, 'Replace progress', go);
+  };
+  $('tdown').onclick = () => {
+    const a = document.createElement('a'), url = URL.createObjectURL(new Blob([exportSave()], { type: 'application/json' })), d = new Date(), z = n => String(n).padStart(2, '0');
+    a.href = url; a.download = `airliner-progress-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}.json`;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  };
+  $('tcopy').onclick = async () => {
+    const text = exportSave();
+    try { await navigator.clipboard.writeText(text); msg.textContent = 'Copied. Paste it into the box on your other device.'; }
+    catch (e) { box.value = text; box.focus(); box.select(); msg.textContent = 'Couldn’t copy automatically. The save is selected in the box, so copy it from there.'; }
+  };
+  $('topen').onclick = () => file.click();
+  file.onchange = async () => { const f = file.files[0]; file.value = ''; if (!f) return; let t; try { t = await f.text(); } catch (e) { msg.textContent = 'Couldn’t read that file.'; return; } load(t); };
+  $('tload').onclick = () => { if (box.value.trim()) load(box.value); else { msg.textContent = 'Paste a save into the box first.'; box.focus(); } };
+  if (undo) { ask(`Loaded: ${describe(S)}.`, 'Undo', () => { apply(undo.prev); document.getElementById('tmsg').textContent = 'Undone. Your earlier progress is back.'; }); msg.scrollIntoView({ block: 'center' }); }
+}
+function viewProgress(undo) {
   const conf = Object.entries(S.conf).sort((a, b) => b[1] - a[1]).slice(0, 10);
   $app.innerHTML = `<section class="lhead"><div class="wrap"><h1>Progress</h1><p>Accuracy over your last 10 sightings of each family and type. Green means 80% or better.</p></div></section>
   <div class="wrap panel">${conf.length ? `<div><h2>Your most common mix-ups</h2><div class="bars" style="margin-top:10px">${conf.map(([k, v]) => { const [lvl, pair] = k.split(':'); const [a, b] = pair.split('|');
     return `<div class="barrow wide"><span>${esc(nameOf(lvl, a))} ↔ ${esc(nameOf(lvl, b))}</span><span class="note">${md((lvl === 'type' || lvl === 'family') ? (pairTip(a, b) || '') : '')}</span><span class="n">${v}×</span></div>`; }).join('')}</div></div>` : ''}
   <div class="cols"><div><h2 style="margin-bottom:10px">Families</h2>${bars('family', Object.keys(FAMILIES))}</div><div><h2 style="margin-bottom:10px">Types</h2>${bars('type', Object.keys(TYPES))}</div></div>
+  <div class="transfer"><h2>Move to another device</h2><p>Progress is kept in this browser only. To carry it over, download or copy a save here, then open this page on the other device and load it.</p>
+  <div class="opts"><button class="btn" id="tdown">Download save file</button><button class="btn quiet" id="tcopy">Copy as text</button><button class="btn quiet" id="topen">Load save file</button><input type="file" id="tfile" accept=".json,.txt,application/json,text/plain" hidden></div>
+  <label for="tbox">Or paste a copied save</label><textarea id="tbox" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+  <div><button class="btn quiet" id="tload">Load pasted save</button></div><div id="tmsg" role="status"></div></div>
   <div><button class="btn quiet" id="reset">Reset all progress</button> <span class="note" id="rmsg"></span></div></div>`;
+  setupTransfer(undo && undo.prev ? undo : null);
   const r = document.getElementById('reset'); let armed = false;
   r.onclick = () => { if (!armed) { armed = true; r.textContent = 'Click again to erase everything'; return; } S = { stats: {}, lessons: {}, conf: {}, ph: {}, checks: {} }; save(); viewProgress(); };
 }

@@ -9,7 +9,7 @@ python3 -m http.server 8765 -d site
 # open http://localhost:8765
 ```
 
-Any static host works if you deploy the `site/` folder as is. Progress is saved in the browser's localStorage under `airliner-id.v2`.
+Any static host works if you deploy the `site/` folder as is. Progress is saved in the browser's localStorage under `airliner-id.v2`. To move it to another device, use the Progress page: download a save file or copy it as text, then load it there. Loading replaces that device's progress (with an Undo).
 
 ## Course
 

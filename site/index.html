@@ -127,6 +127,10 @@ figcaption{font-size:15px;margin-top:6px}
 .opts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .opts label{font-weight:600}
 select{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.transfer{display:grid;gap:12px;max-width:46em}.transfer p{margin:0}.transfer label{font-weight:600}
+textarea{font:14px/1.4 ui-monospace,monospace;width:100%;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(pointer:coarse){textarea{font-size:16px}}
 .bars{display:grid;gap:6px}
 .barrow{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:15px}
 .barrow .track{height:14px;background:var(--line);border-radius:9px;overflow:hidden}
