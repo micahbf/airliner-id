@@ -91,7 +91,6 @@ figcaption{font-size:15px;margin-top:6px}
 .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px}
 .dgrid div{font-size:15px}
 .dgrid > div > b{display:block}
-.svgf{fill:var(--ink)}.svgs{stroke:var(--ink)}.svga{fill:var(--acc)}.svgm{fill:var(--mute)}
 .cta{display:flex;gap:12px;flex-wrap:wrap;align-items:center;background:var(--card);border-radius:14px;padding:18px}
 /* quiz */
 .quiz{padding-top:16px;padding-bottom:60px}
@@ -140,15 +139,26 @@ td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertic
 .scroll{overflow-x:auto}
 .note{color:var(--mute);font-size:14px}
 /* v2 components */
-.svgbody{fill:var(--ink)}
-.pl-body{fill:#e8edf4}.pl-wing{fill:#b9c4d2}.pl-shade{fill:#cdd6e1}.pl-eng{fill:#d5dde7;stroke:#8f9cad;stroke-width:.6}.pl-eng2{fill:#aab5c4}
-.pl-dark{fill:#3b4656}.pl-line{stroke:#9aa6b6;stroke-width:.7;fill:none}.pl-strut{stroke:#3b4656;stroke-width:1.6}.pl-tyre{fill:#232b36}.pl-tyre2{fill:#4a5566}
-.pl-glass{fill:#26303d}.pl-win{fill:#4d5a6b}.pl-door{fill:rgba(255,106,43,.18);stroke:var(--acc);stroke-width:1.3}.pl-plug{fill:none;stroke:var(--acc);stroke-width:1.1;stroke-dasharray:2 1.5}
-.pl-prop{stroke:#5d6878;stroke-width:1.4;stroke-dasharray:1 1.5}.pl-ground{stroke:#3a4656;stroke-width:1}.svgeng{fill:var(--mute)}.svgt{fill:var(--ink);font:600 13px Barlow,sans-serif}
+/* blueprint drawings: same dark sheet in both themes; orange marks only what is being taught */
+.bp{--b1:#eaf4ff;--b2:#79aedf;--b3:#1c4a7a;border-radius:10px;overflow:hidden;padding:10px;color:var(--b1);background:#0d2b4e;background-image:linear-gradient(rgba(140,190,240,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(140,190,240,.13) 1px,transparent 1px),linear-gradient(rgba(140,190,240,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(140,190,240,.05) 1px,transparent 1px);background-size:80px 80px,80px 80px,16px 16px,16px 16px}
+.bp path,.bp circle,.bp rect{vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.b-body{fill:var(--b3);stroke:var(--b1);stroke-width:1.3}.b-fill{fill:var(--b3)}.b-edge{fill:none;stroke:var(--b1);stroke-width:1}
+.b-line{fill:none;stroke:var(--b2);stroke-width:.7}.b-eng{fill:#28598d;stroke:var(--b1);stroke-width:1}.b-blade{fill:var(--b1)}
+.bp .b-win{fill:none;stroke:#9cc6ec;vector-effect:none}.b-glass{fill:#c9e3fa}
+.b-tyre{fill:#0a2140;stroke:var(--b1);stroke-width:1}.b-hub{fill:none;stroke:var(--b2);stroke-width:.7}.b-strut{fill:none;stroke:var(--b1);stroke-width:1.6}
+.b-ground{fill:none;stroke:var(--b2);stroke-width:.8;opacity:.55}.b-centre{fill:none;stroke:var(--b2);stroke-width:.8;stroke-dasharray:12 4 2 4}.b-proj{fill:none;stroke:var(--b2);stroke-width:.8;stroke-dasharray:3 4}
+.b-hot{fill:#e8622c;stroke:#ffb08c;stroke-width:1.3}.b-hotfill{fill:#ff6a2e}.b-hotline{fill:none;stroke:#ff8a57;stroke-width:1.4}.b-dash{stroke-dasharray:4 3}.b-solid{fill:#ff6a2e}.b-axle{fill:none;stroke:#ff8a57;stroke-width:1.6}.b-disc{fill:rgba(255,106,46,.12);stroke:#ff8a57;stroke-width:1.2}
+.b-door{fill:#e8622c;stroke:#ffb08c;stroke-width:1.3}.b-plug{fill:none;stroke:#ff8a57;stroke-width:1.2;stroke-dasharray:3 2}.b-cargo{fill:none;stroke:var(--b2);stroke-width:1}
+.b-key path,.b-key circle{stroke-width:.6}.b-key .b-hotline,.b-key .b-hot{stroke-width:2}
+.b-lead{fill:none;stroke:#ffb08c;stroke-width:1}.b-dot{fill:#ff6a2e;stroke:#fff;stroke-width:1}.b-lab{fill:#fff;font:600 78px Barlow,sans-serif}
+.bp-bar{border:1px solid var(--b2);border-top:0;height:6px;margin:8px 0 14px;position:relative}.bp-bar span{position:absolute;left:calc(100% + 6px);top:-7px;font-size:12px;line-height:1;white-space:nowrap;color:var(--b1)}
+.dgrid.bp-3{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px}.dgrid.bp-4{grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:18px}
+.dgrid figcaption>b:first-child{display:block}.flow+.dgrid{margin-top:16px}.diagram > .note{margin:0 0 10px}
+@media(max-width:640px){.bp-wide{overflow-x:auto}.bp-wide svg{width:560px;max-width:none}.b-lab{font-size:96px}.b-body{stroke-width:1}.b-line{stroke-width:.5}.b-door{stroke-width:1.1}}
 .sec{margin-top:8px}
 .prose{max-width:46em;font-size:17px}.prose p{margin:0 0 12px}.prose p:last-child{margin:0}
 .callout{border-left:5px solid var(--acc);background:var(--card);border-radius:0 12px 12px 0;padding:12px 16px;max-width:52em}
-.profiles{display:grid;gap:4px}.prow .ptitle{font-size:15px}.prow a{text-decoration:none}
+.profiles{display:grid;gap:14px;padding:14px}.prow .ptitle{font-size:15px;margin-bottom:2px}.prow .ptitle span{font-size:14px;color:#b9d6f1}.prow a{text-decoration:none}
 .cmp{font-size:14.5px}.cmp th{white-space:nowrap}.cmp thead th{font-family:"Barlow Condensed",sans-serif;font-size:19px}.cmp tbody th{color:var(--mute);font-weight:600}
 .strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px}
 .strip img{aspect-ratio:3/2;object-fit:cover}
@@ -167,7 +177,7 @@ td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertic
 .blurb{max-width:48em;margin:-6px 0 14px;color:var(--mute)}
 .how{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px}
 .how div{background:var(--card);border-radius:12px;padding:14px 16px}.how > div > b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:21px}
-.lcard .thumb.ico{display:grid;place-items:center;background:var(--card);box-shadow:inset 0 0 0 2px var(--line)}.lcard .thumb.ico svg{width:60px}
+.lcard .thumb.ico{display:grid;place-items:center;background:var(--card);box-shadow:inset 0 0 0 2px var(--line)}.lcard .thumb.ico svg{width:58px}
 .gcard{display:block;text-decoration:none;background:var(--card);border-radius:14px;overflow:hidden;padding-bottom:12px}
 .gcard img{border-radius:0;aspect-ratio:3/2;object-fit:cover;width:100%}
 .gcard h3{margin:10px 14px 2px}.gcard .note{display:block;margin:0 14px}
@@ -188,8 +198,9 @@ td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertic
   <nav><a href="#home">Course</a><a href="#guide">Field guide</a><a href="#drill">Drill</a><a href="#progress">Progress</a><a href="#credits">Photo credits</a></nav>
 </div></header>
 <main id="app"><div class="wrap" style="padding:40px 16px">Loading photos…</div></main>
-<script src="data.js?v=1798259776"></script>
-<script src="lessons.js?v=1798259776"></script>
-<script src="app.js?v=1798259776"></script>
+<script src="data.js?v=1798280000"></script>
+<script src="drawings.js?v=1798280000"></script>
+<script src="lessons.js?v=1798280000"></script>
+<script src="app.js?v=1798280000"></script>
 </body>
 </html>

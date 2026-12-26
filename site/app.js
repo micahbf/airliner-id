@@ -37,184 +37,120 @@ const lookalikes = t => {
 };
 
 // ---------- diagrams ----------
-function silhouette(kind) {
-  const ink = 'class="svgf"';
-  const parts = {
-    narrow: `<rect x="12" y="34" width="176" height="16" rx="8" ${ink}/><path d="M160 36 178 8h12l-4 28z" ${ink}/><path d="M168 40h26l2 4h-28z" ${ink}/><path d="M80 46 118 60h10l-20-14z" ${ink}/><ellipse cx="92" cy="55" rx="13" ry="5.5" class="svga"/>`,
-    widetwin: `<rect x="8" y="28" width="184" height="26" rx="13" ${ink}/><path d="M160 30 176 2h14l-4 28z" ${ink}/><path d="M78 50 120 66h10l-22-16z" ${ink}/><ellipse cx="90" cy="61" rx="17" ry="8" class="svga"/>`,
-    quad: `<rect x="8" y="28" width="184" height="26" rx="13" ${ink}/><path d="M8 34c10-14 40-16 60-8v6H8z" ${ink}/><path d="M162 30 177 2h13l-4 28z" ${ink}/><ellipse cx="76" cy="60" rx="12" ry="6" class="svga"/><ellipse cx="108" cy="64" rx="12" ry="6" class="svga"/>`,
-    tri: `<rect x="8" y="30" width="184" height="24" rx="12" ${ink}/><path d="M158 32 172 4h14l-2 28z" ${ink}/><ellipse cx="176" cy="22" rx="14" ry="6" class="svga"/><path d="M78 50 120 66h10l-22-16z" ${ink}/><ellipse cx="90" cy="61" rx="14" ry="6.5" class="svga"/>`,
-    rear: `<rect x="12" y="38" width="172" height="13" rx="6.5" ${ink}/><path d="M164 40 176 6h9l-3 34z" ${ink}/><path d="M166 4h30v4h-30z" ${ink}/><ellipse cx="146" cy="34" rx="15" ry="6" class="svga"/><path d="M84 48 104 60h8l-14-12z" ${ink}/>`,
-    prop: `<rect x="12" y="38" width="170" height="14" rx="7" ${ink}/><path d="M162 40 174 6h9l-3 34z" ${ink}/><path d="M164 4h28v4h-28z" ${ink}/><rect x="70" y="32" width="56" height="6" rx="3" ${ink}/><rect x="74" y="36" width="24" height="8" rx="4" class="svga"/><rect x="71" y="24" width="3" height="28" class="svga"/>`,
-  };
-  return `<svg viewBox="0 0 200 72" role="img" aria-label="${esc(BINS[kind].name)} silhouette">${parts[kind]}</svg>`;
+// Blueprint drawings. Geometry comes from drawings.js (centimetres, y down, ground at 0); see tools/drawings.
+// Everything is drawn in pale blue; orange marks only the thing being taught.
+const typeOfDrawing = t => DRAWINGS.S[t];
+const circ = (x, y, r, cls) => `<circle cx="${x}" cy="${y}" r="${r}" class="${cls}"/>`;
+const wheel = ([x, r], cls = 'b-tyre') => circ(x, -r, r, cls) + circ(x, -r, Math.round(r * 0.45), 'b-hub');
+const barHTML = (w, m = 10) => `<div class="bp-bar" style="width:${(m * 100 / w * 100).toFixed(2)}%"><span>${m} m</span></div>`;
+
+// A side view. o.eng: highlight the engines; o.doors: outline the doors and exits from PROFILES.
+function sideView(t, o = {}) {
+  const d = typeOfDrawing(t), P = PROFILES[t];
+  const highWing = d.p && d.y[0] < 85 && !/^atr/.test(t);           // Dash 8: the legs hang from the nacelles
+  const strut = ([x, r], top) => `<path d="M${x} ${-r}V${-top}" class="b-strut"/>`;
+  let s = d.n.map(w => strut(w, d.y[0] + 40)).join('') + (highWing ? '' : d.m.map(w => strut(w, d.y[0] + 40)).join(''));
+  s += `<path d="${d.b}" class="b-body"/><path d="${d.l}" class="b-line"/>`;
+  if (d.w) s += `<path d="${d.w.split(';').map(q => { const [x, y] = q.split(',').map(Number); return `M${x} ${y - d.ws[1] / 2}v${d.ws[1]}`; }).join('')}" class="b-win" style="stroke-width:${d.ws[0]}"/>`;
+  s += `<path d="${d.g}" class="b-glass"/>`;
+  let doors = '';
+  if (o.doors) {
+    const box = (x, [y, w, h], cls) => `<rect x="${Math.round(x * 100 - w / 2)}" y="${Math.round(-y - h / 2)}" width="${w}" height="${h}" rx="${Math.round(w * 0.2)}" class="${cls}"/>`;
+    doors = (P.cargo || []).map(x => box(x, [d.dd[0], 127, 150], 'b-cargo')).join('')
+      + (P.doors || []).map(x => box(x, (d.dx || {})[x] || d.dd, 'b-door')).join('') + (P.up || []).map(x => box(x, d.du, 'b-door')).join('')
+      + (P.ow || []).map(x => box(x, d.do, 'b-door')).join('')
+      + (P.plug || []).map(x => box(x, (P.ow || []).length === 1 && Math.abs(x - P.ow[0]) < 1.5 ? d.do : (d.dx || {})[x] || d.dd, 'b-plug')).join('');
+  }
+  if (!highWing) s += doors;
+  s += d.e.map(e => `<path d="${e}" class="${o.eng ? 'b-hot' : 'b-eng'}"/>`).join('');
+  if (d.p) { const [x, y, R] = d.p, c = o.eng ? 'b-hot' : 'b-blade';
+    s += `<path d="M${x} ${-y}c-14-40-12-${Math.round(R * 0.7)} 2-${R}c14 ${Math.round(R * 0.3)} 14 ${R - 40}-2 ${R}zM${x} ${-y}c-14 40-12 ${Math.round(R * 0.7)} 2 ${R}c14-${Math.round(R * 0.3)} 14-${R - 40}-2-${R}z" class="${c}"/>`; }
+  if (highWing) s += doors + d.m.map(w => strut(w, 205)).join('');   // drawn over the nacelle that would hide them
+  return s + d.n.map(w => wheel(w)).join('') + d.m.map(w => wheel(w)).join('');
+}
+// A front view: drawings.js holds the right half, mirrored here.
+function frontView(k, o = {}) {
+  const d = DRAWINGS.F[k];
+  let h = `<path d="${d.o}" class="b-fill"/><path d="${d.l}" class="b-edge"/>`;
+  if (o.eng) h += `<path d="${d.e}" class="b-hot"/><path d="${d.el}" class="b-hotline"/>` + (d.p ? circ(...d.p, 'b-disc') : '');
+  else if (d.e) h += `<path d="${d.e}" class="b-eng"/><path d="${d.el}" class="b-line"/>`;
+  if (o.tip) h += d.tf ? `<path d="${d.t}" class="b-hotline b-dash"/><path d="${d.tf}z" class="b-hotfill"/><path d="${d.tf}" class="b-hotline"/>` : `<path d="${d.to}" class="b-hotfill"/><path d="${d.t}" class="b-hotline"/>`;
+  return `<g>${h}</g><g transform="scale(-1 1)">${h}</g>`;
+}
+const svg = (vb, label, body, cls = '') => `<svg viewBox="${vb.map(Math.round).join(' ')}" role="img" aria-label="${esc(label)}"${cls ? ` class="${cls}"` : ''}>${body}</svg>`;
+const ground = (x0, x1, y = 0) => `<path d="M${Math.round(x0)} ${y}H${Math.round(x1)}" class="b-ground"/>`;
+
+// small icon for lessons without a photo
+const thumbSVG = () => { const d = DRAWINGS.S.a320; return `<svg viewBox="-40 -1230 3840 1270" aria-hidden="true"><path d="${d.b}" fill="currentColor"/>${d.n.concat(d.m).map(([x, r]) => `<circle cx="${x}" cy="${-r}" r="${r}" fill="currentColor"/>`).join('')}</svg>`; };
+
+const BINDRAW = { // engine layout: [side view, front view, what is drawn]
+  prop: ['q400', 'prop', 'Dash 8-400'], rear: ['crj900', 'rear', 'CRJ900'], tri: ['md11', 'tri', 'MD-11'],
+  quad: ['b747-400', 'quad', '747-400'], narrow: ['a320', 'a320', 'A320'], widetwin: ['a330-300', 'widetwin', 'A330-300'],
+};
+function binSVG(kind) {
+  const [t, f, name] = BINDRAW[kind], S = typeOfDrawing(t), F = DRAWINGS.F[f];
+  const W = Math.max(S.L, 2 * F.s) * 1.06, gap = W * 0.055, top = S.y[2] + W * 0.02, fh = F.h + gap;
+  return svg([0, -top, W, top + fh + W * 0.025], `${name}, from the side and from the front, engines highlighted`,
+    `<g transform="translate(${Math.round((W - S.L) / 2)} 0)">${ground(-W, 2 * W)}${sideView(t, { eng: 1 })}</g><g transform="translate(${Math.round(W / 2)} ${Math.round(fh)})">${ground(-W, W)}${frontView(f, { eng: 1 })}</g>`) + barHTML(W);
 }
 const binsBlock = () => `<div class="diagram"><h3>Three questions, six engine layouts</h3>
   <ol class="flow"><li><b>Propellers or jets?</b><span>Propellers: you’re done — a turboprop.</span></li>
   <li><b>Jets: where are they?</b><span>On the rear fuselage beside the tail: <i>2 on the tail</i>. Under the wing: keep going.</span></li>
   <li><b>How many?</b><span>Three (one in the fin): <i>3 engines</i>. Four: <i>4 engines</i>. Two: judge the body — slim, one aisle, two wheels per main leg, or fat and deep, two aisles, four- or six-wheel bogies.</span></li></ol>
-  <div class="dgrid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${Object.keys(BINS).map(k => `<div>${silhouette(k)}<b>${esc(BINS[k].name)}</b>${esc(BINS[k].tip)}</div>`).join('')}</div></div>`;
+  <div class="dgrid bp-3">${Object.keys(BINS).map(k => `<figure><div class="bp">${binSVG(k)}</div><figcaption><b>${esc(BINS[k].name)}</b>${esc(BINS[k].tip)} <span class="note">Drawn: ${BINDRAW[k][2]}.</span></figcaption></figure>`).join('')}</div>
+  <p class="note">Each aircraft fills its panel, so compare sizes with the 10 m bar.</p></div>`;
 
-const gearBlock = () => {
-  const g = (n, label, who) => {
-    // side view: wheels in a row on a beam
-    const w = [...Array(n)].map((_, i) => `<circle cx="${60 - (n - 1) * 13 + i * 26}" cy="62" r="11" class="svgf"/>`).join('');
-    const beam = n > 1 ? `<rect x="${60 - (n - 1) * 13}" y="48" width="${(n - 1) * 26}" height="6" rx="3" class="svga"/>` : '';
-    // view from below: pairs of tyres either side of the beam, one pair per axle
-    const rows = [...Array(n)].map((_, i) => { const y = 40 - (n - 1) * 13 + i * 26; return `<rect x="36" y="${y - 10}" width="14" height="20" rx="4" class="svgf"/><rect x="70" y="${y - 10}" width="14" height="20" rx="4" class="svgf"/><rect x="50" y="${y - 2}" width="20" height="4" class="svga"/>`; }).join('');
-    const spine = n > 1 ? `<rect x="57" y="${40 - (n - 1) * 13}" width="6" height="${(n - 1) * 26}" rx="3" class="svga"/>` : '';
-    return `<div><div style="display:flex;gap:6px"><figure style="margin:0;flex:1"><svg viewBox="0 0 120 80" role="img" aria-label="${label}, from the side"><rect x="56" y="4" width="8" height="48" class="svga"/>${beam}${w}</svg><figcaption class="note" style="text-align:center">from the side</figcaption></figure>
-      <figure style="margin:0;flex:1"><svg viewBox="0 0 120 80" role="img" aria-label="${label}, from below">${spine}${rows}<circle cx="60" cy="${n > 1 ? 40 : 40}" r="5" class="svga"/></svg><figcaption class="note" style="text-align:center">from below</figcaption></figure></div><b>${label}</b><span>${who}</span></div>`;
-  };
-  return `<div class="diagram"><h3>Main gear: what each leg ends in</h3><div class="dgrid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))">${GEAR.map(x => g(x[0], x[1], md(x[2]))).join('')}</div><p class="note" style="margin:12px 0 0">${md(GEARLEGS)}</p></div>`;
+// ---- landing gear: side view above, the same stretch from below underneath, lined up like a real drawing
+const tyres = g => g.t.map(([x, y, l, w]) => `<rect x="${x - l / 2}" y="${y - w / 2}" width="${l}" height="${w}" rx="${Math.round(w * 0.3)}" class="b-solid"/>`).join('');
+const axles = g => { // beam and axles joining each leg's tyres
+  const legs = {}; g.t.forEach(([x, y]) => { const k = g.t.length === 4 || Math.abs(y) > 80 ? Math.sign(y) * (g.t.some(q => Math.abs(Math.abs(q[1]) - Math.abs(y)) > 200) && Math.abs(y) > 420 ? 2 : 1) : 0; (legs[k] = legs[k] || []).push([x, y]); });
+  return Object.values(legs).map(L => { const xs = [...new Set(L.map(q => q[0]))].sort((a, b) => a - b), ys = L.map(q => q[1]), a = Math.min(...ys), b = Math.max(...ys), m = (a + b) / 2;
+    return `<path d="${xs.map(x => `M${x} ${a}V${b}`).join('')}${xs.length > 1 ? `M${xs[0]} ${m}H${xs[xs.length - 1]}` : ''}" class="b-axle"/>`; }).join('');
 };
+const planBody = g => `<path d="${g.o}" class="b-body"/><path d="M${g.xc - 1000} 0H${g.xc + 1000}" class="b-centre"/>`;
+let clipN = 0;
+const gearSVG = (t, label) => {
+  const g = DRAWINGS.G[t], x0 = g.xc - 900, W = 1800, h = 950, sideH = 690, id = 'bpc' + (++clipN), S = typeOfDrawing(t);
+  const xs = [...new Set(g.t.map(q => q[0]))], yt = Math.min(...g.t.map(q => q[1]));
+  return svg([x0, -sideH, W, sideH + 90 + 2 * h], `${label}: from the side, and from below`,
+    `<clipPath id="${id}a"><rect x="${x0}" y="${-sideH}" width="${W}" height="${sideH + 20}"/></clipPath><clipPath id="${id}b"><rect x="${x0}" y="${-h}" width="${W}" height="${2 * h}"/></clipPath>
+    <g clip-path="url(#${id}a)">${ground(x0, x0 + W)}<path d="${S.b}" class="b-body"/><path d="${S.l}" class="b-line"/>${S.e.map(e => `<path d="${e}" class="b-eng"/>`).join('')}${S.m.map(([x, r]) => circ(x, -r, r, 'b-hot')).join('')}<path d="${g.leg}" class="b-hotline"/></g>
+    <g transform="translate(0 ${90 + h})"><g clip-path="url(#${id}b)">${planBody(g)}${axles(g)}${tyres(g)}</g></g><path d="${xs.map(x => `M${x} 12V${90 + h + yt - 30}`).join('')}" class="b-proj"/>`);
+};
+const legMap = (t, label) => { const g = DRAWINGS.G[t]; return svg([g.xc - 900, -900, 1800, 1800], `${label} main wheels from below`, planBody(g) + axles(g) + tyres(g)); };
+const GEARDRAW = { 1: ['a320', 'A320'], 2: ['b787-10', '787-10'], 3: ['b777-300er', '777-300ER'] };
+const LEGMAPS = [['a340-300', 'A340-300', '2 legs + a 2-wheel centre leg'], ['md11', 'MD-11', '2 legs + a 2-wheel centre leg'], ['b747-400', '747-400', '4 legs, 4 wheels each'], ['a380', 'A380', '4 legs: 4 + 4 under the wings, 6 + 6 under the body']];
+const gearBlock = () => `<div class="diagram"><h3>Main gear: what each leg ends in</h3>
+  <p class="note">Top: from the side. Bottom: the same stretch of the aircraft from below, nose to the left. All at one scale; wheels in orange.</p>
+  <div class="dgrid bp-3">${GEAR.map(([n, label, who]) => `<figure><div class="bp">${gearSVG(GEARDRAW[n][0], label)}</div><figcaption><b>${esc(label)}</b>${md(who)} <span class="note">Drawn: ${GEARDRAW[n][1]}.</span></figcaption></figure>`).join('')}</div>
+  <h3 style="margin-top:20px">Extra legs, from below</h3><div class="dgrid bp-4">${LEGMAPS.map(([t, n, c]) => `<figure><div class="bp">${legMap(t, n)}</div><figcaption><b>${n}</b>${c}</figcaption></figure>`).join('')}</div>
+  <p class="note" style="margin:12px 0 0">${md(GEARLEGS)}</p></div>`;
 
-const wingtipBlock = () => {
-  const box = (svg, t, who) => `<div><svg viewBox="0 0 120 70" role="img" aria-label="${t}">${svg}</svg><b>${t}</b>${md(who)}</div>`;
-  const wing = '<path d="M6 44h72" stroke-width="7" stroke-linecap="round" class="svgs"/>';
-  const W = WINGTIPS;
-  return `<div class="diagram"><h3>Wingtips, seen from the front (raked tip: from above)</h3><div class="dgrid">
-  ${box('<path d="M6 44h80" stroke-width="7" stroke-linecap="round" class="svgs"/>', 'Plain tip', W.plain)}
-  ${box(wing + '<path d="M76 44 86 28 90 44 86 60z" class="svga"/>', 'Wingtip fence', W.fence)}
-  ${box(wing + '<path d="M76 44 92 16" stroke-width="6" stroke-linecap="round" stroke="var(--acc)"/>', 'Canted winglet', W.canted)}
-  ${box(wing + '<path d="M76 44c10 0 14-6 16-30" fill="none" stroke-width="6" stroke-linecap="round" stroke="var(--acc)"/>', 'Blended winglet / sharklet', W.blended)}
-  ${box(wing + '<path d="M76 44 90 14M78 46 88 60" stroke-width="5" stroke-linecap="round" stroke="var(--acc)"/>', 'Split winglet', W.split)}
-  ${box(wing + '<path d="M76 44c14 0 22-4 30-14" fill="none" stroke-width="6" stroke-linecap="round" stroke="var(--acc)"/>', 'Curved tip', W.curved)}
-  ${box('<path d="M10 30 64 20 104 24 108 30 64 34 10 46z" class="svgf"/><path d="M80 22 104 24 108 30 86 32z" class="svga"/>', 'Raked tip', W.raked)}
-  ${box('<path d="M10 40 50 40" stroke-width="7" stroke-linecap="round" class="svgs"/><path d="M50 40 70 40" stroke-width="7" stroke-linecap="round" stroke="var(--acc)" stroke-dasharray="2 3"/><path d="M50 40 60 14" stroke-width="7" stroke-linecap="round" stroke="var(--acc)"/>', 'Folding tip', W.folding)}
-  </div></div>`;
+// ---- wingtips: the outer wing at one scale, with the whole aircraft as a key
+const TIPDRAW = { plain: '737-300', fence: 'A320', canted: 'A330-300', blended: '737-800', split: '737 MAX 8', curved: 'A350-900', raked: '787-10', folding: '777-9' };
+const tipSVG = (k, label) => {
+  const W = 720, H = 500;
+  if (k === 'raked') {
+    const d = DRAWINGS.G.raked, x0 = 3330, y0 = -3090, w = 1480, h = w * H / W;
+    const plane = `<path d="${d.o}" class="b-body"/><path d="${d.t}" class="b-hot"/>`;
+    return svg([x0, y0, w, h], `${label}, from above`, plane + `<svg x="${x0 + 30}" y="${y0 + 40}" width="${w * 0.36}" height="${w * 0.33}" viewBox="-60 -3080 6960 6160" class="b-key">${plane}</svg>`);
+  }
+  const d = DRAWINGS.F[k], x0 = d.s + 45 - W, mid = (d.tb[0] + d.tb[1]) / 2, y0 = -mid - H * (k === 'folding' ? 0.64 : 0.5);
+  return svg([x0, y0, W, H], `${label}, from the front`, frontView(k, { tip: 1 }) + `<svg x="${x0 + 14}" y="${y0 + 14}" width="${W * 0.5}" height="${W * 0.5 * (d.h + 60) / (2 * d.s + 80)}" viewBox="${-d.s - 40} ${-d.h - 30} ${2 * d.s + 80} ${d.h + 60}" class="b-key">${frontView(k, { tip: 1 })}</svg>`);
 };
+const TIPS = [['plain', 'Plain tip'], ['fence', 'Wingtip fence'], ['canted', 'Canted winglet'], ['blended', 'Blended winglet / sharklet'], ['split', 'Split winglet'], ['curved', 'Curved tip'], ['raked', 'Raked tip'], ['folding', 'Folding tip']];
+const wingtipBlock = () => `<div class="diagram"><h3>Wingtips, seen from the front (raked tip: from above)</h3>
+  <p class="note">The outer wing up close, tip in orange; the small drawing shows the whole aircraft. The front views share one scale.</p>
+  <div class="dgrid bp-4">${TIPS.map(([k, t]) => `<figure><div class="bp">${tipSVG(k, t)}</div><figcaption><b>${t}</b>${md(WINGTIPS[k])} <span class="note">Drawn: ${TIPDRAW[k]}${k === 'folding' ? ', folded (solid) and extended (dashed)' : ''}.</span></figcaption></figure>`).join('')}</div></div>`;
 
-// Side profile drawn to scale from PROFILES data (metres).
-const NOSE = { // nose length (× body height), nose-tip height (× body height), how full the upper curve is
-  airbus: [1.45, 0.42, 0.62], boeing: [1.8, 0.32, 0.5], smooth: [1.6, 0.38, 0.6], regional: [1.55, 0.36, 0.58], erj: [2.1, 0.28, 0.5], blunt: [1.2, 0.4, 0.7], pointy: [1.9, 0.3, 0.5],
-};
-const FAMSTYLE = { // nose style, fin height × body height, stance (belly above ground, m), sweep°
-  a320f: ['airbus', 1.45, 1.95, 25], a330: ['airbus', 1.62, 2.6, 30], a340: ['airbus', 1.6, 2.6, 30], a350: ['smooth', 1.42, 2.8, 31], a380: ['smooth', 1.45, 3.3, 33],
-  a220: ['regional', 1.72, 1.45, 27], b737: ['boeing', 1.95, 1.35, 25], b757: ['boeing', 1.9, 2.5, 25], b767: ['boeing', 1.85, 2.5, 31], b777: ['boeing', 1.5, 2.9, 31],
-  b787: ['smooth', 1.5, 2.6, 32], b747: ['boeing', 1.55, 2.8, 37], md: ['boeing', 1.65, 1.3, 24], tri: ['boeing', 1.4, 2.6, 35], ejet: ['regional', 1.8, 1.3, 25],
-  erj: ['erj', 1.75, 1.15, 22], crj: ['regional', 1.45, 1.2, 25], fokker: ['regional', 1.4, 1.2, 17], bae146: ['regional', 1.4, 0.9, 15], atr: ['blunt', 1.55, 1.05, 3],
-  dash8: ['pointy', 1.9, 1.55, 3], c919: ['boeing', 1.5, 1.9, 25], arj21: ['regional', 1.35, 1.3, 25], ssj: ['regional', 1.55, 1.35, 24],
-};
-function profileSVG(t, scale, W) {
-  const P = PROFILES[t]; if (!P) return '';
-  const T = TYPES[t], fam = T.fam, [nk, finK, gnd, sweep] = FAMSTYLE[fam] || ['airbus', 1.5, 2, 25];
-  const D = P.dia, H = P.deck === 'full' ? D * 1.18 : D, len = P.len;
-  const finH = P.fin || finK * D, g = P.gnd || gnd;
-  const hump = typeof P.deck === 'number' ? D * 1.27 : 0;
-  const top = Math.max(H + finH + (P.ttail ? 0.35 : 0), hump) + 0.6;
-  const x0 = 6, X = m => +(x0 + m * scale).toFixed(1), Y = h => +((top - h) * scale + 4).toFixed(1);
-  const pt = (m, h) => `${X(m)} ${Y(h)}`;
-  const span = parseFloat(String(T.spec.span).replace(/[^\d.].*$/, '')) || len * 0.9;
-  const semi = span / 2 - D / 2, tsw = Math.tan(sweep * Math.PI / 180);
-  const [wl, wt] = P.wing, chord = wt - wl;
-  let s = '';
-  // ---- wing (drawn first so the fuselage overlaps the root) ----
-  const dih = P.high ? -0.01 : 0.085;                   // rise per metre of semi-span
-  const hr = P.high ? H + 0.12 : H * 0.14;              // root height: on top of the body for high wings
-  const tipC = chord * (P.high ? 0.55 : 0.28);
-  const tipLE = wl + semi * tsw, tipH = hr + semi * dih;
-  const wingPath = `M${pt(wl, hr + 0.22)} L${pt(tipLE, tipH + 0.08)} L${pt(tipLE + tipC, tipH)} L${pt(wt, hr - 0.1)}Z`
-    + (P.high ? ` M${pt(wl - chord * 0.15, H - 0.1)} C${pt(wl, H + 0.45)} ${pt(wt, H + 0.45)} ${pt(wt + chord * 0.6, H - 0.1)}Z` : '');
-  // ---- engines (under-wing ones hang below the wing, so draw before the wing) ----
-  const eD = P.engDia || 2, eL = P.engLen || eD * 2.2;
-  const nacelle = (x, hc, Dm, Lm, cls = 'pl-eng') => {
-    const r = Dm / 2;   // intake lip, fan cowl tapering to the nozzle, exhaust cone
-    return `<path d="M${pt(x + 0.15, hc + r * 0.92)} C${pt(x - 0.05, hc + r * 0.9)} ${pt(x - 0.05, hc - r * 0.9)} ${pt(x + 0.15, hc - r * 0.92)} L${pt(x + Lm * 0.62, hc - r)} L${pt(x + Lm * 0.92, hc - r * 0.62)} L${pt(x + Lm * 0.92, hc + r * 0.62)} L${pt(x + Lm * 0.62, hc + r)}Z" class="${cls}"/>
-      <path d="M${pt(x + Lm * 0.92, hc + r * 0.45)} L${pt(x + Lm * 1.05, hc)} L${pt(x + Lm * 0.92, hc - r * 0.45)}Z" class="pl-dark"/>
-      <path d="M${pt(x + 0.12, hc + r * 0.85)} L${pt(x + 0.12, hc - r * 0.85)}" class="pl-line"/>`;
-  };
-  const underWing = (frac, cls) => {   // engine at a fraction of the semi-span
-    const y = semi * frac, le = wl + y * tsw, wh = hr + y * dih;
-    let hc = wh - eD / 2 - Math.max(0.25, eD * 0.12);
-    hc = Math.max(hc, -g + eD / 2 + 0.35);
-    const x = le - eL * 0.72;
-    return `<path d="M${pt(x + eL * 0.35, hc + eD * 0.4)} L${pt(le + chord * 0.1, wh)} L${pt(le + chord * 0.45, wh)} L${pt(x + eL * 0.85, hc + eD * 0.3)}Z" class="pl-shade"/>` + nacelle(x, hc, eD, eL, cls);
-  };
-  const eng = P.eng || 'wing';
-  let engBehind = '', engFront = '';
-  if (eng === 'wing') engFront = underWing(0.34);
-  if (eng === 'wing4') engFront = underWing(0.66, 'pl-eng2') + underWing(0.37);
-  if (eng === 'tri') {
-    engFront = underWing(0.36);
-    const x = len - D * 2.3 - eL * 0.6;   // centre engine through the base of the fin
-    engBehind = nacelle(x, H + eD * 0.5, eD, eL * 1.3);
-  }
-  if (eng === 'high4') {
-    const e1 = 1.35, l1 = 3.4;
-    [0.62, 0.3].forEach((f, i) => { const y = semi * f, le = wl + y * tsw, x = le - l1 * 0.45, hc = H - 0.1 - e1 / 2;
-      (i ? (engFront += `<path d="M${pt(x + 1, hc + 0.5)} L${pt(le + 0.3, hr)} L${pt(le + 1.3, hr)} L${pt(x + 2.4, hc + 0.5)}Z" class="pl-shade"/>` + nacelle(x, hc, e1, l1))
-         : (engFront = nacelle(x, hc, e1, l1, 'pl-eng2') + engFront)); });
-  }
-  let props = '';
-  if (eng === 'prop') {
-    const y = semi * 0.3, le = wl + y * tsw, x = le - (P.engLen || 5) * 0.42, nl = P.engLen || 5, hc = H * 0.9;
-    engFront = nacelle(x, hc, 1.25, nl);
-    const pd = Math.min(4.1, D * 1.45);  // propeller disc seen edge-on
-    props = `<path d="M${pt(x - 0.15, hc + pd / 2)} L${pt(x - 0.15, hc - pd / 2)}" class="pl-prop"/><path d="M${pt(x - 0.5, hc + 0.35)} C${pt(x - 0.6, hc)} ${pt(x - 0.5, hc - 0.35)} ${pt(x + 0.1, hc - 0.45)} L${pt(x + 0.1, hc + 0.45)}Z" class="pl-dark"/>`;
-  }
-  // ---- landing gear ----
-  const gtxt = String(T.spec.gear), per = /6-wheel/.test(gtxt) ? 3 : /4-wheel|4 × 4/.test(gtxt) ? 2 : 1;
-  const wr = per > 1 ? 0.62 : D > 3.5 ? 0.6 : 0.42, axle = 1.45;
-  const xm = P.high ? wl + chord * 0.55 : wl + chord * 0.72, xn = Math.max(len * 0.11, D * 1.25);
-  let gear = '';
-  const wheelsAt = (xc, n, r, cls) => [...Array(n)].map((_, i) => { const cx = xc + (i - (n - 1) / 2) * axle; return `<circle cx="${X(cx)}" cy="${Y(-g + r)}" r="${(r * scale).toFixed(1)}" class="${cls}"/>`; }).join('');
-  gear += `<path d="M${pt(xm - 0.12, P.high ? H * 0.15 : 0.2)} L${pt(xm - 0.12, -g + wr)} L${pt(xm + 0.12, -g + wr)} L${pt(xm + 0.12, P.high ? H * 0.15 : 0.2)}Z" class="pl-dark"/>`;
-  if (per > 1) gear += `<path d="M${pt(xm - (per - 1) / 2 * axle, -g + wr + 0.08)} L${pt(xm + (per - 1) / 2 * axle, -g + wr + 0.08)}" class="pl-strut"/>`;
-  gear += wheelsAt(xm, per, wr, 'pl-tyre');
-  if (P.deck === 'full' || fam === 'b747' || fam === 'a340' || t === 'md11' || t === 'dc10') gear += wheelsAt(xm + chord * 0.22, per === 1 ? 2 : per, wr, 'pl-tyre2');  // body / centre gear, a little behind
-  gear += `<path d="M${pt(xn, 0.2)} L${pt(xn, -g + 0.4)}" class="pl-strut"/>` + wheelsAt(xn, 1, 0.4, 'pl-tyre');
-  // ---- fuselage ----
-  const [kN, kT, kU] = NOSE[nk] || NOSE.airbus, Ln = kN * H, tH = kT * H;
-  const Lt = (P.eng === 'prop' ? 2.0 : 2.3) * D, tailTop = H * 0.8, tailBot = H * 0.62;
-  const crown = hump || H, xc = hump ? Ln * 1.15 : Ln;
-  let body = `M${pt(0, tH)} C${pt(0, tH + (crown - tH) * kU)} ${pt(xc * 0.35, crown)} ${pt(xc, crown)}`;
-  if (hump) body += ` L${pt(P.deck, crown)} C${pt(P.deck + D * 0.5, crown)} ${pt(P.deck + D * 0.6, H)} ${pt(P.deck + D * 1.1, H)}`;
-  body += ` L${pt(len - Lt * 0.45, H)} C${pt(len - Lt * 0.2, H)} ${pt(len - 0.3, tailTop + 0.15)} ${pt(len, tailTop)} L${pt(len, tailBot)}`;
-  body += ` C${pt(len - Lt * 0.45, tailBot * 0.55)} ${pt(len - Lt * 0.8, 0)} ${pt(len - Lt, 0)} L${pt(Ln * 0.9, 0)} C${pt(Ln * 0.3, 0)} ${pt(0, tH * 0.35)} ${pt(0, tH)}Z`;
-  // belly fairing under the wing root (low wings)
-  const fair = P.high ? '' : `<path d="M${pt(wl - chord * 0.25, 0.05)} C${pt(wl, -D * 0.07)} ${pt(wt, -D * 0.08)} ${pt(wt + chord * 0.35, 0.05)}Z" class="pl-body"/>`;
-  // fin, dorsal fillet, tailplane
-  const fc = Math.min(finH * (P.ttail ? 0.95 : 1.05), Lt * 1.2), rTE = len - D * 0.25, rLE = rTE - fc;
-  const tTE = rTE + finH * (P.ttail ? 0.12 : 0.28), tLE = tTE - fc * (P.ttail ? 0.55 : 0.36);
-  const fillet = fam === 'b737' ? fc * 1.1 : fam === 'fokker' ? fc * 0.8 : fc * 0.22;
-  const finBase = eng === 'tri' ? H + eD * 0.85 : H - 0.05;
-  const fin = `<path d="M${pt(rLE - fillet, finBase)} C${pt(rLE - fillet * 0.3, finBase + 0.05)} ${pt(rLE, finBase + finH * 0.12)} ${pt(rLE + finH * 0.18, finBase + finH * 0.3)} L${pt(tLE, H + finH)} L${pt(tTE, H + finH)} L${pt(rTE, tailTop + 0.3)} L${pt(rTE, finBase - 0.6)}Z" class="pl-body"/>
-    <path d="M${pt(rTE - fc * 0.05, H + finH * 0.1)} L${pt(tTE - fc * 0.04, H + finH * 0.95)}" class="pl-line"/>`;
-  const stabSpan = P.ttail ? fc * 1.05 : fc * 1.25;
-  const stab = P.ttail
-    ? `<path d="M${pt(tLE - fc * 0.12, H + finH + 0.12)} L${pt(tLE + stabSpan * 0.55, H + finH + 0.32)} L${pt(tTE + stabSpan * 0.25, H + finH + 0.3)} L${pt(tTE + 0.1, H + finH - 0.08)}Z" class="pl-shade"/>`
-    : `<path d="M${pt(len - Lt * 0.78, H * 0.52)} L${pt(len - Lt * 0.12, H * 0.62)} L${pt(len + D * 0.15, H * 0.6)} L${pt(len - Lt * 0.25, H * 0.42)}Z" class="pl-shade"/>`;
-  // rear-mounted engines sit beside the tail cone
-  if (eng === 'rear') { const ex = P.engX || len * 0.75, hc = H * 0.92 + eD * 0.12; engFront = `<path d="M${pt(ex + eL * 0.3, hc)} L${pt(ex + eL * 0.4, H * 0.95)} L${pt(ex + eL * 0.75, H * 0.95)} L${pt(ex + eL * 0.7, hc)}Z" class="pl-shade"/>` + nacelle(ex, hc, eD, eL); }
-  // ---- cockpit windows, cabin windows, doors ----
-  const cw0 = Ln * (nk === 'boeing' || nk === 'pointy' ? 0.42 : 0.4), cw1 = Ln * 0.72, ch = tH + (crown - tH) * 0.72;
-  const cockpitH = hump ? tH + (crown - tH) * 0.45 : ch;
-  const gh = Math.min(0.55, H * 0.12);
-  const cockpit = `<path d="M${pt(cw0, cockpitH - gh * 0.2)} L${pt(cw0 + Ln * 0.06, cockpitH + gh * 0.8)} L${pt(cw1, cockpitH + gh)} L${pt(cw1 + Ln * 0.02, cockpitH)}Z" class="pl-glass"/>`;
-  const dH = D < 3.2 ? 1.7 : 1.85, sill = Math.min(Math.max(0.36 * D, 0.75), H - 0.15 - dH);
-  const doors = P.doors || [], exits = P.ow || [], plugs = P.plug || [];
-  const blocked = [...doors, ...plugs].map(m => [m - 0.75, m + 0.75]).concat(exits.map(m => [m - 0.55, m + 0.55]));
-  const wy = sill + dH * 0.62, first = Math.max(doors[0] || Ln, Ln * 0.95) + 1.2, last = P.eng === 'rear' ? (P.engX || len * 0.75) - 0.6 : Math.max(...doors, Ln + 2) - 1.0;
-  let wins = '';
-  const pitch = D > 4.5 ? 0.53 : 0.51, wr2 = Math.max(0.13 * scale, 0.55);
-  if (!/no cabin windows/.test(P.note || '')) for (let m = first; m < last; m += pitch) if (!blocked.some(([a, b]) => m > a && m < b)) wins += `<rect x="${X(m) - wr2}" y="${Y(wy + 0.2)}" width="${(wr2 * 2).toFixed(1)}" height="${(Math.max(0.4 * scale, 1.4)).toFixed(1)}" rx="${wr2.toFixed(1)}" class="pl-win"/>`;
-  if (hump) for (let m = Ln * 1.25; m < P.deck - 0.8; m += pitch * 1.1) wins += `<rect x="${X(m) - wr2}" y="${Y(D + (hump - D) * 0.55)}" width="${(wr2 * 2).toFixed(1)}" height="${(Math.max(0.4 * scale, 1.4)).toFixed(1)}" rx="${wr2.toFixed(1)}" class="pl-win"/>`;
-  if (P.deck === 'full') for (let m = Ln * 0.9; m < len - Lt * 0.6; m += pitch) wins += `<rect x="${X(m) - wr2}" y="${Y(H * 0.78)}" width="${(wr2 * 2).toFixed(1)}" height="${(Math.max(0.4 * scale, 1.4)).toFixed(1)}" rx="${wr2.toFixed(1)}" class="pl-win"/>`;
-  const dw = 0.85, door = (m, cls, h = dH, y0 = sill) => `<rect x="${X(m - dw / 2)}" y="${Y(y0 + h)}" width="${(dw * scale).toFixed(1)}" height="${(h * scale).toFixed(1)}" rx="${(0.18 * scale).toFixed(1)}" class="${cls}"/>`;
-  let dr = doors.map(m => door(m, 'pl-door')).join('') + exits.map(m => `<rect x="${X(m - 0.3)}" y="${Y(sill + 0.45 + 0.95)}" width="${(0.6 * scale).toFixed(1)}" height="${(0.95 * scale).toFixed(1)}" rx="${(0.12 * scale).toFixed(1)}" class="pl-door"/>`).join('') + plugs.map(m => door(m, 'pl-plug')).join('');
-  const Hsvg = Y(-g) + 3;
-  const ground = `<path d="M${X(-1)} ${Y(-g)} H${X(len + 1.5)}" class="pl-ground"/>`;
-  return `<svg viewBox="0 0 ${W} ${Hsvg.toFixed(0)}" role="img" aria-label="${esc(T.name)} side profile">${ground}${gear}${stab}<path d="${body}" class="pl-body"/>${engBehind}${fin}${fair}${wins}${cockpit}${dr}<path d="${wingPath}" class="pl-wing"/>${engFront}${props}</svg>`;
-}
+// ---- side profiles to a common scale
 const profilesBlock = b => {
-  const ts = b.types.filter(t => PROFILES[t]); if (!ts.length) return '';
-  const W = 520, maxL = Math.max(...ts.map(t => PROFILES[t].len));
-  const scale = (W - 20) / maxL;
-  const rows = ts.map(t => { const P = PROFILES[t];
+  const ts = b.types.filter(t => PROFILES[t] && typeOfDrawing(t)); if (!ts.length) return '';
+  const W = Math.max(...ts.map(t => typeOfDrawing(t).L)) + 120, est = ts.some(t => PROFILES[t].est);
+  const rows = ts.map(t => { const P = PROFILES[t], d = typeOfDrawing(t);
     const dn = (P.doors || []).length, on = (P.ow || []).length;
-    return `<div class="prow"><div class="ptitle"><a href="#type-${t}"><b>${esc(TYPES[t].name)}</b></a> <span class="note">${P.len.toFixed(1)} m · ${dn} door${dn === 1 ? '' : 's'}${on ? ` + ${on} overwing exit${on === 1 ? '' : 's'}` : ''} per side${P.note ? ' · ' + esc(P.note) : ''}${P.est ? ' · ≈ positions approximate' : ''}</span></div>${profileSVG(t, scale, W)}</div>`; }).join('');
-  return `<div class="diagram"><h3>${esc(b.title || 'Side profiles, drawn to the same scale')}</h3><p class="note" style="margin:0 0 8px">Nose on the left, all at the same scale. Doors are outlined in orange (tall: full doors; short: overwing exits${ts.some(t => PROFILES[t].plug) ? '; dashed: optional or often-plugged exits' : ''}). Lengths, door counts and door sizes are exact; door positions come from the manufacturers’ airport-planning drawings except where marked ≈. Wing, engine, tail and gear shapes are close approximations.</p><div class="profiles">${rows}</div></div>`;
+    return `<div class="prow"><div class="ptitle"><a href="#type-${t}"><b>${esc(TYPES[t].name)}</b></a> <span>${P.len.toFixed(1)} m · ${dn} door${dn === 1 ? '' : 's'}${on ? ` + ${on} ${/^dash8/.test(t) ? 'emergency' : 'overwing'} exit${on === 1 ? '' : 's'}` : ''} per side${P.note ? ' · ' + esc(P.note) : ''}${P.est ? ' · ≈' : ''}</span></div>${svg([-60, -d.y[2] - 40, W, d.y[2] + 70], `${TYPES[t].name} side view`, ground(-60, W) + sideView(t, { doors: 1 }))}</div>`; }).join('');
+  return `<div class="diagram"><h3>${esc(b.title || 'Side profiles, drawn to the same scale')}</h3><p class="note" style="margin:0 0 8px">Drawn from the manufacturers’ planning drawings, all at one scale. Doors and exits in orange (tall: doors; short: ${ts.some(t => /^dash8/.test(t)) ? 'emergency' : 'overwing'} exits${ts.some(t => PROFILES[t].plug) ? '; dashed: optional or often-plugged exits' : ''}${ts.some(t => PROFILES[t].cargo) ? '; grey: cargo door' : ''}).${est ? ' ≈: door positions read from photos or a low-resolution drawing.' : ''}${ts.some(t => ['f70', 'f100', 'rj'].includes(t)) ? ' Fokker and Avro RJ outlines are traced from side-on photos.' : ''}</p><div class="bp profiles">${rows}${barHTML(W)}</div></div>`;
 };
 
 const compareBlock = b => {
@@ -251,19 +187,12 @@ const stripBlock = b => {
 
 // anatomy: the vocabulary used throughout
 const anatomyBlock = () => {
-  const lab = (x, y, n, tx, ty) => `<line x1="${x}" y1="${y}" x2="${tx}" y2="${ty}" stroke="var(--mute)" stroke-width="1"/><circle cx="${x}" cy="${y}" r="3.5" class="svga"/><text x="${tx}" y="${ty + (ty < y ? -4 : 13)}" text-anchor="middle" class="svgt">${n}</text>`;
-  return `<div class="diagram"><h3>The parts you’ll be looking at</h3><svg viewBox="0 0 640 230" role="img" aria-label="Labelled airliner side view">
-  <path d="M60 110 C60 92 76 86 100 86 H470 L560 96 L566 104 L470 128 H100 C76 128 60 122 60 110Z" class="svgbody"/>
-  <path d="M478 86 L540 24 H566 L560 96Z" class="svgbody"/><path d="M500 86 C470 86 440 82 420 86Z" class="svgbody"/>
-  <path d="M232 124 H330 L372 150 H296Z" class="svgm" opacity=".75"/><rect x="214" y="126" width="62" height="24" rx="12" class="svgeng"/>
-  <rect x="250" y="146" width="6" height="34" class="svgbody"/><circle cx="246" cy="184" r="8" class="svgbody"/><circle cx="262" cy="184" r="8" class="svgbody"/><rect x="96" y="128" width="4" height="40" class="svgbody"/><circle cx="98" cy="172" r="7" class="svgbody"/>
-  <path d="M74 96 L92 92 L92 100 L72 101Z" fill="var(--bg)"/><rect x="118" y="95" width="9" height="22" rx="2" class="svga"/><rect x="296" y="98" width="7" height="13" rx="2" class="svga" opacity=".8"/><rect x="462" y="95" width="9" height="22" rx="2" class="svga"/>
-  ${[...Array(20)].map((_, i) => `<rect x="${140 + i * 16 - (i > 9 ? -18 : 0)}" y="99" width="5" height="7" rx="2" fill="var(--bg)" opacity=".8"/>`).join('')}
-  <path d="M290 150 L300 140" stroke="var(--acc)" stroke-width="4" stroke-linecap="round"/>
-  ${lab(66, 106, 'Nose', 40, 60)}${lab(84, 97, 'Windshield', 110, 40)}${lab(122, 106, 'Door 1', 140, 56)}${lab(299, 104, 'Overwing exit', 300, 56)}${lab(466, 106, 'Rear door', 430, 56)}
-  ${lab(440, 85, 'Dorsal fillet', 430, 22)}${lab(552, 40, 'Fin', 600, 24)}${lab(563, 100, 'Tail cone', 612, 130)}
-  ${lab(240, 138, 'Nacelle', 180, 200)}${lab(254, 184, 'Main gear', 300, 214)}${lab(98, 170, 'Nose gear', 70, 210)}${lab(300, 140, 'Wingtip device', 380, 196)}${lab(340, 140, 'Wing root', 410, 168)}
-  </svg></div>`;
+  const d = DRAWINGS.S.a320, P = PROFILES.a320, X = m => Math.round(m * 100);
+  // [label, point x, point y, text x, text y]
+  const L = [['Windshield', 215, -470, 330, -1010], ['Door 1', X(P.doors[0]), -575, 620, -800], ['Overwing exits', X((P.ow[0] + P.ow[1]) / 2), -505, 1300, -1010], ['Wingtip device', 2255, -445, 2060, -800], ['Dorsal fillet', 3000, -622, 2560, -1010], ['Rear door', X(P.doors[1]), -350, 2960, 150], ['Fin', 3420, -1010, 3180, -1180],
+    ['Nose', 25, -330, 60, 150], ['Nose gear', d.n[0][0], -30, 560, 290], ['Nacelle', 1290, -90, 1190, 150], ['Main gear', d.m[0][0], -20, 1790, 290], ['Wing root', 1560, -255, 2260, 150], ['Tail cone', 3700, -470, 3560, 150]];
+  return `<div class="diagram"><h3>The parts you’ll be looking at</h3><div class="bp bp-wide">${svg([-130, -1290, 4020, 1630], 'Labelled side view of an Airbus A320',
+    ground(-130, 3900) + sideView('a320', { doors: 1 }) + L.map(([n, x, y, tx, ty]) => `<path d="M${x} ${y}L${tx} ${ty > 0 ? ty - 105 : ty + 30}" class="b-lead"/>${circ(x, y, 14, 'b-dot')}<text x="${tx}" y="${ty}" text-anchor="middle" class="b-lab">${n}</text>`).join(''))}</div><p class="note" style="margin:8px 0 0">Drawn: Airbus A320 with wingtip fences.</p></div>`;
 };
 
 // Lesson photos given by type: a deterministic, non-repeating pick of that type's photos (hero first for pairs).
@@ -342,7 +271,7 @@ function viewHome() {
   <div class="wrap"><section class="stage"><h2>How this course works</h2><div class="how">${HOW.map(([h, t]) => `<div><b>${esc(h)}</b><span>${md(t)}</span></div>`).join('')}</div></section>
   ${STAGES.map((s, si) => `<section class="stage"><div class="kicker">Stage ${si + 1}</div><h2>${esc(s.name)}</h2>${s.blurb ? `<p class="blurb">${md(s.blurb)}</p>` : ''}<div class="lessons">${s.lessons.map(id => {
     const L = LESSONS[id], sc = lessonScore(id), t = lessonThumb(id);
-    return `<article class="lcard">${t ? `<img class="thumb" src="${esc(t.f)}" alt="" loading="lazy">` : `<div class="thumb ico">${silhouette('narrow')}</div>`}<div><h3>${esc(L.title)}</h3>
+    return `<article class="lcard">${t ? `<img class="thumb" src="${esc(t.f)}" alt="" loading="lazy">` : `<div class="thumb ico">${thumbSVG()}</div>`}<div><h3>${esc(L.title)}</h3>
     <div class="meta">${esc(L.time)} · ${L.quiz ? L.quiz.n + ' questions' : 'reading'} ${!L.quiz && sc ? '<span class="score ok">read</span>' : ''}${L.quiz && sc != null ? `<span class="score ${sc >= 0.8 ? 'ok' : ''}">best ${Math.round(sc * 100)}%</span>` : ''}</div>
     <div class="acts">${L.blocks.length ? `<a class="btn quiet" href="#lesson-${id}">Lesson</a>` : ''}${L.quiz ? `<a class="btn" href="#quiz-${id}">Quiz</a>` : ''}</div></div></article>`;
   }).join('')}</div></section>`).join('')}
@@ -569,8 +498,8 @@ function viewProgress() {
 
 // ---------- credits ----------
 function viewCredits() {
-  $app.innerHTML = `<section class="lhead"><div class="wrap"><h1>Photo credits</h1><p>All ${PHOTOS.length} photos come from Wikimedia Commons under the licences shown. Thanks to every photographer.</p></div></section>
-  <div class="wrap panel"><div class="scroll"><table id="credits"><thead><tr><th>Aircraft</th><th>Photographer</th><th>Licence</th><th>Source</th></tr></thead><tbody>${PHOTOS.map(p => `<tr><td>${esc(TYPES[p.t].name)}</td><td>${esc(p.by)}</td><td>${esc(p.lic)}</td><td><a href="${esc(p.src)}" target="_blank" rel="noopener">Commons page</a></td></tr>`).join('')}</tbody></table></div></div>`;
+  $app.innerHTML = `<section class="lhead"><div class="wrap"><h1>Credits</h1><p>All ${PHOTOS.length} photos come from Wikimedia Commons under the licences shown. Thanks to every photographer.</p></div></section>
+  <div class="wrap panel"><h2 class="sec">Drawings</h2><p>The blueprint drawings are simplified redrawings of the three-view drawings that Airbus, Boeing, Embraer, Bombardier, De Havilland Canada, ATR and COMAC publish for airport planning. Three were traced from other sources and are shared under those sources’ licences: the Superjet 100 from a <a href="https://commons.wikimedia.org/wiki/File:SSJ100_Three_views_drawing_(5476115362).jpg" target="_blank" rel="noopener">three-view drawing</a> by SuperJet International (CC BY-SA 2.0); the Fokker 100 (and the Fokker 70 derived from it) from a <a href="https://commons.wikimedia.org/wiki/File:Fokker_100,_Air_Berlin_(Germania)_JP6351003.jpg" target="_blank" rel="noopener">photo</a> by Aldo Bidini (GFDL 1.2); the BAe 146 / Avro RJ from a <a href="https://commons.wikimedia.org/wiki/File:British_Aerospace_BAe-146-200A,_Air_France_Express_(CityJet)_AN0191708.jpg" target="_blank" rel="noopener">photo</a> by JetPix (GFDL 1.2).</p><h2 class="sec">Photos</h2><div class="scroll"><table id="credits"><thead><tr><th>Aircraft</th><th>Photographer</th><th>Licence</th><th>Source</th></tr></thead><tbody>${PHOTOS.map(p => `<tr><td>${esc(TYPES[p.t].name)}</td><td>${esc(p.by)}</td><td>${esc(p.lic)}</td><td><a href="${esc(p.src)}" target="_blank" rel="noopener">Commons page</a></td></tr>`).join('')}</tbody></table></div></div>`;
 }
 
 // ---------- routing ----------

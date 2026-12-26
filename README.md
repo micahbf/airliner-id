@@ -28,7 +28,7 @@ Any static host works if you deploy the `site/` folder as is. Progress is saved 
 - Lessons combine prose, decision flows, to-scale side profiles with door and exit positions, spec comparison tables, annotated photos and in-lesson quick checks.
 - Quizzes use look-alike distractors. Missed types are weighted up, and missed photos come back in the "Photos you missed" deck. A wrong answer shows your choice next to the right one.
 - Facts were checked against manufacturer airport-planning documents, EASA/FAA type-certificate data sheets and spotter references. The working notes and sources are in `research/`.
-- Profile door positions marked "≈" are estimates; the rest come from planning drawings.
+- The blueprint drawings are traced from manufacturers' planning drawings (sources and method: `tools/drawings/README.md`). Door positions marked "≈" are read off photos or a low-resolution drawing.
 
 ## Layout
 
@@ -36,7 +36,8 @@ Any static host works if you deploy the `site/` folder as is. Progress is saved 
 site/
   index.html      page shell and all CSS
   app.js          routing, block renderers (diagrams, profiles, checks), quiz engine, field guide, progress, credits
-  data.js         BINS, GEAR, WINGTIPS, MAKERTELLS, HOW, FAMILIES, TYPES (tells + spec), PAIRS (look-alike tips), PROFILES (to-scale side views)
+  data.js         BINS, GEAR, WINGTIPS, MAKERTELLS, HOW, FAMILIES, TYPES (tells + spec), PAIRS (look-alike tips), PROFILES (length, doors and exits)
+  drawings.js     generated aircraft outlines for every diagram (S side, F front, G plan and gear)
   lessons.js      HOME_HERO, SPOTS (photo hotspots), STAGES, LESSONS
   photos.json     generated photo manifest: id, type, file, size, credit, hero/nq flags
   img/            generated photos, 960px JPEG
@@ -45,7 +46,8 @@ tools/
   plan3.txt       key | sample size | Wikimedia Commons categories, for every type
   cands/<key>.json  sampled candidates with credit metadata
   picks.txt       hand-reviewed keepers per candidate pool, the hero photo, and no-quiz photos
-  validate.js     cross-checks lessons, types, pairs, profiles and photos
+  drawings/       generator and sources for site/drawings.js
+  validate.js     cross-checks lessons, types, pairs, profiles, drawings and photos
   cache/          downloaded candidates (gitignored)
   sheets/         contact sheets for review (gitignored)
 ```
@@ -72,11 +74,11 @@ Set up once: `python3 -m venv .venv && .venv/bin/pip install -r tools/requiremen
 5. **Hide painted type titles**: many aircraft carry small titles such as "BOEING 737-900ER" or "Airbus A320neo" by the rear door or under the cockpit, and these give quiz answers away. Look at every new pick enlarged (front and rear halves separately: titles can be a few pixels tall). For each title, add its box to `tools/blur.json` as `"photo-id": [[x0, y0, x1, y1], ...]`, in fractions of image width and height, tight to the lettering so doors and windows aren't touched. `build_assets.py` fills each box with a median of the surrounding paint, which erases the letters rather than smearing them into a word-shaped bar. Text recognition (`tools/typetext.py`, macOS Vision) reads the larger titles but misses the tiny ones, so it is only a helper, not a check.
 6. **Build**: `.venv/bin/python -I tools/build_assets.py` regenerates `site/img/` and `site/photos.json`. Then check each blurred spot enlarged: no readable type text and no smeared doors or windows.
 7. **Teach it**:
-   - Add the type to `TYPES` and `PROFILES` in `data.js`, plus `PAIRS` tips for its look-alikes.
+   - Add the type to `TYPES` and `PROFILES` in `data.js` and a side view to `drawings.js` (`tools/drawings`), plus `PAIRS` tips for its look-alikes.
    - Add it to a lesson's `quiz.pool` in `lessons.js`.
 8. **Check**: `node tools/validate.js`.
 
-After editing `data.js`, `lessons.js` or `app.js`, bump the `?v=` number on their script tags in `index.html` so browsers don't mix cached and new files.
+After editing `data.js`, `drawings.js`, `lessons.js` or `app.js`, bump the `?v=` number on their script tags in `index.html` so browsers don't mix cached and new files.
 
 Every quick check (`check`) and every `pair` must name its photo (`id`, or `a`/`b`), chosen because the feature the question or caption asks about is clearly visible at app size: a cockpit-window question needs a close nose, a bogie question needs the gear down, an exit-count question needs a side view. `validate.js` fails if one isn't pinned, if the photo is of a different type, or if it is lesson-only (lesson-only photos keep their painted titles). Strips and galleries still pick photos by type, avoiding any photo pinned elsewhere in the lesson.
 

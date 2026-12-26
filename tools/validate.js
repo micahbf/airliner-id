@@ -2,8 +2,8 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const site = path.join(__dirname, '..', 'site');
 const ctx = {}; vm.createContext(ctx);
-for (const f of ['data.js', 'lessons.js']) vm.runInContext(fs.readFileSync(path.join(site, f), 'utf8').replace(/^const (\w+)/gm, 'var $1'), ctx);
-const { BINS, FAMILIES, TYPES, PAIRS, PROFILES, SPOTS, STAGES, LESSONS, HOME_HERO } = ctx;
+for (const f of ['data.js', 'drawings.js', 'lessons.js']) vm.runInContext(fs.readFileSync(path.join(site, f), 'utf8').replace(/^const (\w+)/gm, 'var $1'), ctx);
+const { BINS, FAMILIES, TYPES, PAIRS, PROFILES, SPOTS, STAGES, LESSONS, HOME_HERO, DRAWINGS } = ctx;
 const PHOTOS = JSON.parse(fs.readFileSync(path.join(site, 'photos.json'), 'utf8'));
 const BYID = Object.fromEntries(PHOTOS.map(p => [p.id, p]));
 const err = [], warn = [];
@@ -12,13 +12,14 @@ for (const [f, F] of Object.entries(FAMILIES)) { if (!BINS[F.bin]) err.push(`fam
 for (const [t, T] of Object.entries(TYPES)) {
   if (!FAMILIES[T.fam]) err.push(`type ${t}: bad fam`);
   if (!PROFILES[t]) err.push(`type ${t}: no profile`);
+  if (!DRAWINGS.S[t]) err.push(`type ${t}: no side drawing`); else if (PROFILES[t] && Math.abs(DRAWINGS.S[t].L / 100 - PROFILES[t].len) > 0.1) err.push(`type ${t}: drawing length ${DRAWINGS.S[t].L / 100} ≠ ${PROFILES[t].len}`);
   const ps = PHOTOS.filter(p => p.t === t), q = ps.filter(p => !p.nq);
   if (q.length < 12) warn.push(`type ${t}: ${q.length} quizzable photos`);
   if (!ps.some(p => p.hero)) warn.push(`type ${t}: no hero`);
 }
 for (const p of PHOTOS) if (!TYPES[p.t]) err.push(`photo ${p.id}: unknown type ${p.t}`); else if (!fs.existsSync(path.join(site, p.f.split("?")[0]))) err.push(`photo ${p.id}: missing file`);
 for (const k of Object.keys(PAIRS)) { const [a, b] = k.split('|'); if (!isKey(a) || !isKey(b)) err.push(`pair ${k}: unknown key`); if ([a, b].sort().join('|') !== k) err.push(`pair ${k}: not sorted`); }
-for (const [t, P] of Object.entries(PROFILES)) { if (!TYPES[t]) err.push(`profile ${t}: unknown type`); [...(P.doors || []), ...(P.ow || []), ...(P.plug || [])].forEach(x => { if (x <= 0 || x >= P.len) err.push(`profile ${t}: door at ${x} outside 0–${P.len}`); }); if (P.wing[0] >= P.wing[1] || P.wing[1] > P.len) err.push(`profile ${t}: bad wing`); }
+for (const [t, P] of Object.entries(PROFILES)) { if (!TYPES[t]) err.push(`profile ${t}: unknown type`); [...(P.doors || []), ...(P.ow || []), ...(P.plug || []), ...(P.up || []), ...(P.cargo || [])].forEach(x => { if (x <= 0 || x >= P.len) err.push(`profile ${t}: door at ${x} outside 0–${P.len}`); }); }
 for (const id of Object.keys(SPOTS)) if (!BYID[id]) err.push(`spot ${id}: photo missing`);
 if (!BYID[HOME_HERO]) err.push('HOME_HERO missing');
 const all = STAGES.flatMap(s => s.lessons);
