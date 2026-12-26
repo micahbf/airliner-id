@@ -20,11 +20,11 @@ import math, collections
 kept={}
 for l in open(f'{base}/picks.txt'):
     l=l.strip()
-    if l and not l.startswith('NOQUIZ'): p=l.split('|'); kept[p[0]]=len(p[1].split())
+    if '|' in l: p=l.split('|'); kept[p[0]]=len(p[1].split())
 SHARED={'rj85':8,'rj100':8}   # two pools feed one type
 per=collections.defaultdict(list)
 for u,fn in jobs: per[fn.split('/')[-2]].append((u,fn))
-for k in per:
+for k in per if not os.environ.get('FETCH_ALL') else []:  # FETCH_ALL=1: fetch every new candidate (top-up rounds size the sample instead)
     need=SHARED.get(k, max(0,16-kept.get(k,0)))
     per[k]=per[k][:math.ceil(need*1.7)+1 if kept.get(k) else 24]
 jobs=[j for row in __import__('itertools').zip_longest(*per.values()) for j in row if j]
