@@ -37,28 +37,27 @@ const WINGTIPS = {
 
 // Quiz feedback is about the plane in the photo only: no rules it breaks, no other families' features.
 // It must also only remind: every cue has to be taught in or before the lesson whose quiz shows it
-// (BINTELLS: "shape"; MAKERTELLS: "noses" and "maker2"; family and type tells: that family's or type's lesson).
+// (BINTELLS: "shape"; MAKERTELLS: "noses" and "maker2", so no single-family cues like the 737's fillet or stance; family and type tells: that family's or type's lesson).
 // "Who built it?": what gives the maker away on this plane. Keyed by type where variants differ, else by family.
 // Families of the other makers use their own tells.
 const MAKERTELLS = (() => {
   const a320 = ['Blunt, rounded nose; six cockpit windows whose bottom edge runs **level**', 'The last side window has its **top-rear corner clipped** off'];
-  const a320fin = 'Only a short, small fillet at the base of the fin';
-  const ceo = [...a320, 'Round engine nacelles hanging clear below the wing', a320fin], neo = [...a320, 'Round nacelles hanging clear below the wing, with a plain, smooth exhaust edge', a320fin];
+  const ceo = [...a320, 'Wingtips: small arrowhead fences, or tall curved sharklets on later aircraft'], neo = [...a320, 'Tall curved sharklets on the wingtips'];
   const a330 = ['Blunt, rounded nose; six cockpit windows whose bottom edge runs **level**', 'The last side window has its **top-rear corner clipped** off'];
-  const b737 = ['Long, pointed nose; the bottom edge of the side cockpit windows **kinks up into a V**', 'A long dorsal fillet runs forward along the spine from the fin', 'Sits **low** on short gear'];
+  const b737 = ['Long, pointed nose; the bottom edge of the side cockpit windows **kinks up into a V**'];
   const b767 = ['Pointed nose; the bottom edge of the side cockpit windows **kinks up into a V**'];
-  const b777 = ['Tail cone ends in a flat, vertical **knife-edge blade**', 'The bottom edge of the side cockpit windows **kinks up into a V**'];
+  const b777 = ['The bottom edge of the side cockpit windows **kinks up into a V**'];
   const plain777 = [...b777, 'Plain wingtips with no winglet'], raked777 = [...b777, 'Raked wingtips with no winglet'];
-  const classic = [...b737, 'Engines strongly **flat-bottomed** to clear the ground'], ng = [...b737, 'Engines still slightly **flat underneath**'], max = [...b737, '**Sawtooth** edges on the engine exhausts', 'Split winglets: one blade up, one down'];
+  const classic = [...b737, 'Wingtips are plain, or carry blended winglets'], ng = [...b737, 'Wingtips are plain, or carry blended or split winglets'], max = [...b737, '**Sawtooth** edges on the engine exhausts', 'Split winglets: one blade up, one down'];
   return {
     a220: ['Only **four** cockpit windows, with zig-zag lower edges', 'Small winglets canted up and out', 'It was designed by Bombardier, so it doesn’t share the usual Airbus nose: learn this one on its own'],
     a320f: ceo, a320neo: neo, a321neo: neo,
     a330: [...a330, 'Small winglets canted up and out'],
-    a330neo: [...a330, 'Usually a black “mask” painted around the cockpit windows', 'Big curved sharklets on the wingtips', 'Engines have a plain, smooth exhaust edge'],
-    a340: [...a330, 'Small winglets canted up and out', 'Engines have a plain, smooth exhaust edge'],
-    a350: ['Black “mask” painted around **six large, curved cockpit panes**', 'The wing curls smoothly up into the tip', 'Engines have a **plain** exhaust edge, with no sawtooth'],
+    a330neo: [...a330, 'Usually a black “mask” painted around the cockpit windows', 'Big curved sharklets on the wingtips'],
+    a340: [...a330, 'Small winglets canted up and out'],
+    a350: ['Black “mask” painted around **six large, curved cockpit panes**', 'The wing curls smoothly up into the tip'],
     a380: ['Two full-length decks of windows, nose to tail', 'Bulbous, rounded nose', 'Small fences at the wingtips, pointing up **and** down'],
-    'b737-300': classic, 'b737-400': classic, 'b737-500': classic, b737: ng, b737max7: max, b737max8: max, b737max9: max, b737max10: max,
+    'b737-300': classic, 'b737-400': [...b737, 'Plain wingtips with no winglet'], 'b737-500': classic, b737: ng, b737max7: max, b737max8: max, b737max9: max, b737max10: max,
     b747: ['The **hump**: an upper deck over the front of the fuselage only', 'Pointed nose under the hump', 'Winglets canted up and out'],
     'b747-8': ['The **hump**: an upper deck over the front of the fuselage only', 'Pointed nose under the hump', 'Raked wingtips with no winglet', '**Sawtooth** edges on the engine exhausts'],
     b757: [...b767, 'Wingtips are plain, or carry tall blended winglets'],
