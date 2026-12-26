@@ -302,9 +302,9 @@ function viewHome() {
   const how = `<section class="wrap" style="padding-top:44px"><h2>How the course works</h2><dl class="how">${HOW.map(([h, t]) => `<div><dt>${esc(h)}</dt><dd>${md(t)}</dd></div>`).join('')}</dl></section>`;
   $app.innerHTML = `<section class="hero"><div class="say"><h1>Learn to name any airliner at a glance</h1>
     <p>Short illustrated lessons show you where to look. Quizzes drawn from ${PHOTOS.length.toLocaleString()} photos make it stick.</p>
-    <div class="acts"><a class="btn" href="#${LESSONS[nx].blocks.length ? 'lesson' : 'quiz'}-${nx}">${done ? 'Continue' : 'Start'}: ${esc(LESSONS[nx].title)}</a><a class="btn quiet" href="#drill">Drill</a></div>
+    <div class="acts"><a class="btn" href="#${LESSONS[nx].blocks.length ? 'lesson' : 'quiz'}-${nx}">${done ? 'Continue' : 'Start the course'}</a><a class="btn quiet" href="#drill">Drill</a></div>
     <div class="track27" aria-hidden="true">${STAGES.map(s => `<span style="--n:${s.lessons.length}">${s.lessons.map(id => `<i${lessonScore(id) >= 0.8 ? ' class="on"' : ''}></i>`).join('')}</span>`).join('')}</div>
-    <div class="cap">${done} of ${allLessons.length} lessons passed</div></div>
+    <div class="cap">${done} of ${allLessons.length} lessons passed${done < allLessons.length ? `. Next: ${esc(LESSONS[nx].title)}` : ''}</div></div>
     ${img(heroP, TYPES[heroP.t].name)}</section>
   ${done ? '' : how}<div class="wrap">
   ${STAGES.map((s, si) => `<section class="stage"><div><h2>Stage ${si + 1}: ${esc(s.name)}</h2>${s.blurb ? `<p>${md(s.blurb)}</p>` : ''}</div><ul class="rows">${s.lessons.map(id => {

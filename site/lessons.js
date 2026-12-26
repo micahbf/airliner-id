@@ -5,7 +5,7 @@
 //  bins, gear, wingtips, anatomy.
 // Text supports **bold**, *italic* and [[type-or-family-key]] links.
 
-const HOME_HERO = 'a350-1000-05';
+const HOME_HERO = 'b747-8-05';
 
 // Annotated photos: [x%, y%, label]
 const SPOTS = {
