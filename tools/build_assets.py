@@ -1,13 +1,17 @@
 import hashlib, json, os, re
 from PIL import Image, ImageFilter, ImageDraw
 base=os.path.dirname(os.path.abspath(__file__)); out=os.path.join(os.path.dirname(base),'site')
-picks={}; noquiz={}
+picks={}; noquiz={}; nobin={}; retag={}
 ALIAS={'rj85':'rj','rj100':'rj','rj70':'rj','bae146':'rj'}  # several candidate pools feed one type
 for line in open(f'{base}/picks.txt'):
     line=line.strip()
     if not line: continue
     if line.startswith('NOQUIZ'):
         _,k,*ix=line.split(); noquiz.setdefault(k,set()).update(map(int,ix)); continue
+    if line.startswith('RETAG'):  # candidate turned out to be a different type: RETAG pool idx type
+        _,k,i,t=line.split(); retag[(k,int(i))]=t; continue
+    if line.startswith('NOBIN'):  # engine layout not visible: kept out of the engine-layout quiz only
+        _,k,*ix=line.split(); nobin.setdefault(k,set()).update(map(int,ix)); continue
     parts=line.split('|'); k=parts[0]; idx=list(map(int,parts[1].split()))
     hero=None
     for p in parts[2:]:
@@ -43,14 +47,15 @@ for k,(idx,hero) in picks.items():
         fn=f'img/{k}-{i:02d}.jpg'
         im=Image.open(src)
         if im.width>960: im=im.resize((960,round(im.height*960/im.width)),Image.LANCZOS)
-        if f'{k}-{i:02d}' in blur and i not in noquiz.get(k,()): im=hide(im, blur[f'{k}-{i:02d}'])  # lesson-only photos are captioned anyway
+        if f'{k}-{i:02d}' in blur: im=hide(im, blur[f'{k}-{i:02d}'])  # lesson-only photos too: some are pinned in quick checks
         im.save(f'{out}/{fn}','JPEG',quality=80,optimize=True,progressive=True)
         total+=os.path.getsize(f'{out}/{fn}')
         x=c[i]
-        rec=dict(id=f'{k}-{i:02d}',t=ALIAS.get(k,k),f=fn+'?'+hashlib.md5(open(f'{out}/{fn}','rb').read()).hexdigest()[:8],  # content hash busts browser caches
+        rec=dict(id=f'{k}-{i:02d}',t=retag.get((k,i),ALIAS.get(k,k)),f=fn+'?'+hashlib.md5(open(f'{out}/{fn}','rb').read()).hexdigest()[:8],  # content hash busts browser caches
                  w=im.width,h=im.height,by=re.sub(r'\s+',' ',x['artist'] or 'Unknown')[:80],lic=x['lic'] or 'see source',src=x['page'])
         if i==hero: rec['hero']=1
         if i in noquiz.get(k,()): rec['nq']=1
+        elif i in nobin.get(k,()): rec['nb']=1
         photos.append(rec)
 keep={p['f'][4:].split('?')[0] for p in photos}
 for fn in os.listdir(f'{out}/img'):

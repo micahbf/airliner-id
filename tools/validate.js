@@ -43,7 +43,7 @@ for (const [id, L] of Object.entries(LESSONS)) {
       const cp = BYID[b.id];
       if (!b.id) err.push(`${W}: check ${b.t} has no pinned photo id`);
       else if (!cp) err.push(`${W}: check photo ${b.id} missing`);
-      else { if (cp.t !== b.t) err.push(`${W}: check photo ${b.id} is a ${cp.t}, not ${b.t}`); if (cp.nq) err.push(`${W}: check photo ${b.id} is lesson-only (unblurred titles)`); }
+      else { if (cp.t !== b.t) err.push(`${W}: check photo ${b.id} is a ${cp.t}, not ${b.t}`);  }
       if (!b.opts.includes(b.ans)) err.push(`${W}: check answer ${b.ans} not in options`);
       if (b.t && TYPES[b.ans] && b.ans !== b.t) err.push(`${W}: check answer ${b.ans} ≠ photo type ${b.t}`);
       if (b.t && FAMILIES[b.ans] && TYPES[b.t].fam !== b.ans) err.push(`${W}: check family ${b.ans} ≠ ${TYPES[b.t].fam}`);

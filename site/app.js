@@ -418,7 +418,7 @@ function poolLabels(level, pool) {
 }
 function poolPhotos(level, pool, photoIds) {
   if (photoIds) return photoIds.map(i => BYID[i]).filter(Boolean);
-  const ok = p => !p.nq && (pool === 'all' || (level === 'type' ? pool.includes(p.t) : pool.includes(famOf(p.t))));
+  const ok = p => !p.nq && !(level === 'bin' && p.nb) && (pool === 'all' || (level === 'type' ? pool.includes(p.t) : pool.includes(famOf(p.t))));
   return PHOTOS.filter(ok);
 }
 function startQuiz(cfg) {
