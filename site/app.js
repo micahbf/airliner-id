@@ -65,6 +65,8 @@ const circ = (x, y, r, cls) => `<circle cx="${x}" cy="${y}" r="${r}" class="${cl
 const wheel = ([x, r], cls = 'b-tyre') => circ(x, -r, r, cls) + circ(x, -r, Math.round(r * 0.45), 'b-hub');
 const barHTML = (w, m = 10) => `<div class="bp-bar" style="width:${(m * 100 / w * 100).toFixed(2)}%"><span>${m} m</span></div>`;
 
+// The near wing with its pylons and flap-track fairings; drawn over the body.
+const wingPaths = d => (d.vp ? `<path d="${d.vp}" class="b-pylon"/>` : '') + (d.v ? `<path d="${d.v}" class="b-wing"/>` : '') + (d.vo ? `<path d="${d.vo}" class="b-line"/>` : '') + (d.vc ? `<path d="${d.vc}" class="b-can"/>` : '');
 // A side view. o.eng: highlight the engines; o.doors: outline the doors and exits from PROFILES.
 function sideView(t, o = {}) {
   const d = typeOfDrawing(t), P = PROFILES[t];
@@ -72,8 +74,9 @@ function sideView(t, o = {}) {
   const strut = ([x, r], top) => `<path d="M${x} ${-r}V${-top}" class="b-strut"/>`;
   let s = d.n.map(w => strut(w, d.y[0] + 40)).join('') + (highWing ? '' : d.m.map(w => strut(w, d.y[0] + 40)).join(''));
   s += `<path d="${d.b}" class="b-body"/><path d="${d.l}" class="b-line"/>`;
-  if (d.w) s += `<path d="${d.w.split(';').map(q => { const [x, y] = q.split(',').map(Number); return `M${x} ${y - d.ws[1] / 2}v${d.ws[1]}`; }).join('')}" class="b-win" style="stroke-width:${d.ws[0]}"/>`;
-  s += `<path d="${d.g}" class="b-glass"/>`;
+  let win = '';
+  if (d.w) win = `<path d="${d.w.split(';').map(q => { const [x, y] = q.split(',').map(Number); return `M${x} ${y - d.ws[1] / 2}v${d.ws[1]}`; }).join('')}" class="b-win" style="stroke-width:${d.ws[0]}"/>`;
+  s += win + `<path d="${d.g}" class="b-glass"/>`;
   let doors = '';
   if (o.doors) {
     const box = (x, [y, w, h], cls) => `<rect x="${Math.round(x * 100 - w / 2)}" y="${Math.round(-y - h / 2)}" width="${w}" height="${h}" rx="${Math.round(w * 0.2)}" class="${cls}"/>`;
@@ -83,7 +86,11 @@ function sideView(t, o = {}) {
       + (P.plug || []).map(x => box(x, (P.ow || []).length === 1 && Math.abs(x - P.ow[0]) < 1.5 ? d.do : (d.dx || {})[x] || d.dd, 'b-plug')).join('');
   }
   if (!highWing) s += doors;
-  s += d.e.map(e => `<path d="${e}" class="${o.eng ? 'b-hot' : 'b-eng'}"/>`).join('');
+  if (d.h) s += `<path d="${d.h}" class="b-wing"/>`;
+  const eng = d.e.map(e => `<path d="${e}" class="${o.eng ? 'b-hot' : 'b-eng'}"/>`).join('');
+  if (d.r) s += eng;                                                // rear engines sit inboard of the wingtip, so the wing goes over them
+  if (d.v) s += wingPaths(d) + `<g class="b-ghost">${win}</g><g class="b-ghost2">${highWing ? '' : doors}</g>`;   // windows and doors show faintly through the wing
+  if (!d.r) s += eng;
   if (d.p) { const [x, y, R] = d.p, c = o.eng ? 'b-hot' : 'b-blade';
     s += `<path d="M${x} ${-y}c-14-40-12-${Math.round(R * 0.7)} 2-${R}c14 ${Math.round(R * 0.3)} 14 ${R - 40}-2 ${R}zM${x} ${-y}c-14 40-12 ${Math.round(R * 0.7)} 2 ${R}c14-${Math.round(R * 0.3)} 14-${R - 40}-2-${R}z" class="${c}"/>`; }
   if (highWing) s += doors + d.m.map(w => strut(w, 205)).join('');   // drawn over the nacelle that would hide them
@@ -102,7 +109,7 @@ const svg = (vb, label, body, cls = '') => `<svg viewBox="${vb.map(Math.round).j
 const ground = (x0, x1, y = 0) => `<path d="M${Math.round(x0)} ${y}H${Math.round(x1)}" class="b-ground"/>`;
 
 // small icon for lessons without a photo
-const thumbSVG = () => { const d = DRAWINGS.S.a320; return `<svg viewBox="-40 -1230 3840 1270" aria-hidden="true"><path d="${d.b}" fill="currentColor"/>${d.n.concat(d.m).map(([x, r]) => `<circle cx="${x}" cy="${-r}" r="${r}" fill="currentColor"/>`).join('')}</svg>`; };
+const thumbSVG = () => { const d = DRAWINGS.S.a320; return `<svg viewBox="-40 -1230 3840 1270" aria-hidden="true"><path d="${d.b}" fill="currentColor"/><path d="${d.v}" fill="currentColor"/>${d.n.concat(d.m).map(([x, r]) => `<circle cx="${x}" cy="${-r}" r="${r}" fill="currentColor"/>`).join('')}</svg>`; };
 
 const BINDRAW = { // engine layout: [side view, front view, what is drawn]
   prop: ['q400', 'prop', 'Dash 8-400'], rear: ['crj900', 'rear', 'CRJ900'], tri: ['md11', 'tri', 'MD-11'],
@@ -135,7 +142,7 @@ const gearSVG = (t, label) => {
   const xs = [...new Set(g.t.map(q => q[0]))], yt = Math.min(...g.t.map(q => q[1]));
   return svg([x0, -sideH, W, sideH + 90 + 2 * h], `${label}: from the side, and from below`,
     `<clipPath id="${id}a"><rect x="${x0}" y="${-sideH}" width="${W}" height="${sideH + 20}"/></clipPath><clipPath id="${id}b"><rect x="${x0}" y="${-h}" width="${W}" height="${2 * h}"/></clipPath>
-    <g clip-path="url(#${id}a)">${ground(x0, x0 + W)}<path d="${S.b}" class="b-body"/><path d="${S.l}" class="b-line"/>${S.e.map(e => `<path d="${e}" class="b-eng"/>`).join('')}${S.m.map(([x, r]) => circ(x, -r, r, 'b-hot')).join('')}<path d="${g.leg}" class="b-hotline"/></g>
+    <g clip-path="url(#${id}a)">${ground(x0, x0 + W)}<path d="${S.b}" class="b-body"/><path d="${S.l}" class="b-line"/>${wingPaths(S)}${S.e.map(e => `<path d="${e}" class="b-eng"/>`).join('')}${S.m.map(([x, r]) => circ(x, -r, r, 'b-hot')).join('')}<path d="${g.leg}" class="b-hotline"/></g>
     <g transform="translate(0 ${90 + h})"><g clip-path="url(#${id}b)">${planBody(g)}${axles(g)}${tyres(g)}</g></g><path d="${xs.map(x => `M${x} 12V${90 + h + yt - 30}`).join('')}" class="b-proj"/>`);
 };
 const legMap = (t, label) => { const g = DRAWINGS.G[t]; return svg([g.xc - 900, -900, 1800, 1800], `${label} main wheels from below`, planBody(g) + axles(g) + tyres(g)); };
@@ -170,7 +177,9 @@ const profilesBlock = b => {
   const W = Math.max(...ts.map(t => typeOfDrawing(t).L)) + 120, est = ts.some(t => PROFILES[t].est);
   const rows = ts.map(t => { const P = PROFILES[t], d = typeOfDrawing(t);
     const dn = (P.doors || []).length, on = (P.ow || []).length;
-    return `<div class="prow"><div class="ptitle"><a href="#type-${t}"><b>${esc(TYPES[t].name)}</b></a> <span>${P.len.toFixed(1)} m · ${dn} door${dn === 1 ? '' : 's'}${on ? ` + ${on} ${/^dash8/.test(t) ? 'emergency' : 'overwing'} exit${on === 1 ? '' : 's'}` : ''} per side${P.note ? ' · ' + esc(P.note) : ''}${P.est ? ' · ≈' : ''}</span></div>${svg([-60, -d.y[2] - 40, W, d.y[2] + 70], `${TYPES[t].name} side view`, ground(-60, W) + sideView(t, { doors: 1 }))}</div>`; }).join('');
+    // the label sits just above its own aircraft, in the empty space ahead of the fin
+    const room = (d.y[2] + 40 - Math.max(d.y[1], d.y[3] || 0, d.p ? d.p[1] + d.p[2] : 0)) / W * 100;
+    return `<div class="prow" style="--room:${room.toFixed(1)}%;--lw:${(d.L / W * 78).toFixed(0)}%"><div class="ptitle"><a href="#type-${t}"><b>${esc(TYPES[t].name)}</b></a> <span>${P.len.toFixed(1)} m · ${dn} door${dn === 1 ? '' : 's'}${on ? ` + ${on} ${/^dash8/.test(t) ? 'emergency' : 'overwing'} exit${on === 1 ? '' : 's'}` : ''} per side${P.note ? ' · ' + esc(P.note) : ''}${P.est ? ' · ≈' : ''}</span></div>${svg([-60, -d.y[2] - 40, W, d.y[2] + 70], `${TYPES[t].name} side view`, ground(-60, W) + sideView(t, { doors: 1 }))}</div>`; }).join('');
   return `<div class="diagram"><h3>${esc(b.title || 'Side profiles, drawn to the same scale')}</h3><p class="note" style="margin:0 0 8px">Drawn from the manufacturers’ planning drawings, all at one scale. Doors and exits in orange (tall: doors; short: ${ts.some(t => /^dash8/.test(t)) ? 'emergency' : 'overwing'} exits${ts.some(t => PROFILES[t].plug) ? '; dashed: optional or often-plugged exits' : ''}${ts.some(t => PROFILES[t].cargo) ? '; grey: cargo door' : ''}).${est ? ' ≈: door positions read from photos or a low-resolution drawing.' : ''}${ts.some(t => ['f70', 'f100', 'rj'].includes(t)) ? ' Fokker and Avro RJ outlines are traced from side-on photos.' : ''}</p><div class="bp profiles">${rows}${barHTML(W)}</div></div>`;
 };
 

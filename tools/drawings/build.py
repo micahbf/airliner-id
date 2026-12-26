@@ -55,6 +55,13 @@ for t,r in A.items():
     if dx: d['dx']=dx
     if P.get('up'): d['du']=md(near(P['up'],1.5,2.4),(r['wy']+2.5,1.2,2.05))
     if t[:3]=='crj' and t!='crj200': d['k']=3.4
+    J=lambda q:''.join(seg(smp(e,.008),1) for e in q)
+    if r.get('wing'): d['v']=J(r['wing']); d['y'].append(round(max(float(q[:,1].max()) for q in r['wing'])*100))
+    if r.get('pyl'): d['vp']=J(r['pyl'])
+    if r.get('can'): d['vc']=J(r['can'])
+    if r.get('over'): d['vo']=lines(r['over'],.01)
+    if r.get('stab') is not None: d['h']=J([r['stab']])
+    if P['eng'] in('rear','tail') : d['r']=1
     if r['prop']: d['p']=[round(v*100) for v in r['prop']]
     S[k]=d
 # ---------------- front views (right half; the page mirrors them)

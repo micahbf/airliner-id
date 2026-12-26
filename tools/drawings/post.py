@@ -91,8 +91,8 @@ def drop(t,d):
     r=R[t]; r['out']=r['out']-[0,d]
     for k in('lines','eng','glass'): r[k]=[np.asarray(q)-[0,d] for q in r[k]]
     r['wins']=[(w[0],w[1]-d,*w[2:]) for w in r['wins']]; r['doors']=[(w[0],w[1]-d,*w[2:]) for w in r['doors']]; r['belly']-=d; r['crown']-=d
-sib('crj700','crj900',32.3,7.2,-2.4,21.6,-1.54); edit('crj700',ED2['crj700'])
-sib('crj1000','crj900',39.1,8,1.5,21.6,1.36); sib('erj135','erj145',26.33,6,-2.03,19.4,-1.51); sib('dash8-300','dash8-100',25.7,5.2,1.73,12.9,1.72); R['dash8-300']['prop']=(8.13,2.88,1.98)
+sib('crj700','crj900',32.3,7.2,-2.4,24.0,-1.54); edit('crj700',ED2['crj700'])
+sib('crj1000','crj900',39.1,8,1.5,24.0,1.36); sib('erj135','erj145',26.33,6,-2.03,19.4,-1.51); sib('dash8-300','dash8-100',25.7,5.2,1.73,12.9,1.72); R['dash8-300']['prop']=(8.13,2.88,1.98)
 for q in('crj900','crj700','crj1000','crj200'): R[q]['glass']=[g for g in R[q]['glass'] if np.asarray(g)[:,1].max()<R[q]['crown']-.4]
 drop('a350-900',.65)
 # window rows: borrow or synthesise where the source has none
@@ -148,6 +148,7 @@ for t in R:
         ya,yb=bot(a),bot(b); O=O.difference(Polygon([(a,-1),(b,-1),(b,yb),(a,ya)])).union(Polygon([(a-.02,ya),(b+.02,yb),(b+.02,yb+2.2),(a-.02,ya+2.2)]))
         if O.geom_type!='Polygon': O=max(O.geoms,key=lambda g:g.area)
     R[t]['out']=np.array(O.simplify(.006).exterior.coords)
+from wings import apply as wings,tidy; wings(R,PROF,OFF); tidy(R,PROF)
 rep=[]
 for t,r in R.items():
     if t not in PROF and t!="rj85": print('no profile',t); continue
