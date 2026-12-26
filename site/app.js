@@ -535,9 +535,10 @@ function setupTransfer(undo) {
 }
 function viewProgress(undo) {
   const conf = Object.entries(S.conf).sort((a, b) => b[1] - a[1]).slice(0, 10);
-  $app.innerHTML = `<section class="lhead"><div class="wrap"><h1>Progress</h1><p>Accuracy over your last 10 sightings of each family and type. Green means 80% or better.</p></div></section>
+  $app.innerHTML = `<section class="lhead"><div class="wrap"><h1>Progress</h1><p>Accuracy over your last 10 sightings of each layout, manufacturer, family and type. Green means 80% or better.</p></div></section>
   <div class="wrap panel">${conf.length ? `<div><h2>Your most common mix-ups</h2><div class="bars" style="margin-top:10px">${conf.map(([k, v]) => { const [lvl, pair] = k.split(':'); const [a, b] = pair.split('|');
     return `<div class="barrow wide"><span>${esc(nameOf(lvl, a))} ↔ ${esc(nameOf(lvl, b))}</span><span class="note">${md((lvl === 'type' || lvl === 'family') ? (pairTip(a, b) || '') : '')}</span><span class="n">${v}×</span></div>`; }).join('')}</div></div>` : ''}
+  <div class="cols"><div><h2 style="margin-bottom:10px">Engine layouts</h2>${bars('bin', Object.keys(BINS))}</div><div><h2 style="margin-bottom:10px">Manufacturers</h2>${bars('maker', [...new Set(Object.values(FAMILIES).map(f => f.maker))])}</div></div>
   <div class="cols"><div><h2 style="margin-bottom:10px">Families</h2>${bars('family', Object.keys(FAMILIES))}</div><div><h2 style="margin-bottom:10px">Types</h2>${bars('type', Object.keys(TYPES))}</div></div>
   <div class="transfer"><h2>Move to another device</h2><p>Progress is kept in this browser only. To carry it over, download or copy a save here, then open this page on the other device and load it.</p>
   <div class="opts"><button class="btn" id="tdown">Download save file</button><button class="btn quiet" id="tcopy">Copy as text</button><button class="btn quiet" id="topen">Load save file</button><input type="file" id="tfile" accept=".json,.txt,application/json,text/plain" hidden></div>
