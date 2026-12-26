@@ -386,33 +386,41 @@ function poolPhotos(level, pool, photoIds) {
   const ok = p => !p.nq && !(level === 'bin' && p.nb) && (pool === 'all' || (level === 'type' ? pool.includes(p.t) : pool.includes(famOf(p.t))));
   return PHOTOS.filter(ok);
 }
+// A mixed quiz (cfg.mix: pools by level) sets the level per photo: the finest one whose pool covers that plane.
+const LEVELS = ['type', 'family', 'maker', 'bin'];   // finest first
+const levelIn = (mix, p) => LEVELS.find(l => mix[l] && !(l === 'bin' && p.nb) && (mix[l] === 'all' || mix[l].includes(l === 'type' ? p.t : famOf(p.t))));
 function startQuiz(cfg) {
-  const labels = poolLabels(cfg.level, cfg.pool);
-  Q = { ...cfg, labels, photos: poolPhotos(cfg.level, cfg.pool, cfg.photoIds), i: 0, right: 0, misses: [], used: new Set(), cur: null };
+  const { mix } = cfg;
+  const photos = !mix ? poolPhotos(cfg.level, cfg.pool, cfg.photoIds) : cfg.photoIds ? poolPhotos(null, null, cfg.photoIds) : PHOTOS.filter(p => !p.nq && levelIn(mix, p));
+  Q = { ...cfg, labels: mix ? [] : poolLabels(cfg.level, cfg.pool), photos, levels: mix && new Map(photos.map(p => [p.id, levelIn(mix, p)])), i: 0, right: 0, misses: [], used: new Set(), cur: null };
   if (cfg.photoIds) Q.n = Math.min(Q.n, Q.photos.length);
   if (!Q.photos.length) { $app.innerHTML = '<div class="wrap panel">Nothing to quiz on here yet.</div>'; return; }
   nextQ();
 }
-function weight(label) {
-  const a = acc(Q.level, label), n = (S.stats[Q.level + ':' + label] || []).length;
+const levelFor = p => Q.levels ? Q.levels.get(p.id) : Q.level;
+function weight(key) {   // key is 'level:label', as in S.stats
+  const i = key.indexOf(':'), level = key.slice(0, i), label = key.slice(i + 1);
+  const a = acc(level, label), n = (S.stats[key] || []).length;
   return 1 + (a == null ? 1.5 : 3 * (1 - a)) + (n < 3 ? 1 : 0) + (Q.focus === label ? 3 : 0);
 }
 function photoWeight(p) { const h = S.ph[p.id]; return h == null ? 1.5 : h === 0 ? 4 : 1; }
 function wpick(items, wf) { const ws = items.map(wf); let r = Math.random() * ws.reduce((a, b) => a + b, 0); for (let k = 0; k < items.length; k++) { r -= ws[k]; if (r <= 0) return items[k]; } return items[items.length - 1]; }
 function nextQ() {
   if (Q.i >= Q.n) return viewSummary();
-  let photo, label;
-  if (Q.photoIds) { photo = Q.photos[Q.i]; label = labelOf(Q.level, photo.t); }
+  let photo;
+  if (Q.photoIds) photo = Q.photos[Q.i];
   else {
     const byLabel = {};
-    Q.photos.forEach(p => { const l = labelOf(Q.level, p.t); (byLabel[l] = byLabel[l] || []).push(p); });
+    Q.photos.forEach(p => { const lv = levelFor(p), k = lv + ':' + labelOf(lv, p.t); (byLabel[k] = byLabel[k] || []).push(p); });
     const ls = Object.keys(byLabel);
-    label = wpick(ls, weight);
-    if (Q.cur && label === Q.cur.label && ls.length > 1 && Math.random() < 0.6) label = pick(ls.filter(l => l !== label));
-    let cands = byLabel[label].filter(p => !Q.used.has(p.id)); if (!cands.length) cands = byLabel[label];
+    let key = wpick(ls, weight);
+    if (Q.cur && key === Q.level + ':' + Q.cur.label && ls.length > 1 && Math.random() < 0.6) key = pick(ls.filter(l => l !== key));
+    let cands = byLabel[key].filter(p => !Q.used.has(p.id)); if (!cands.length) cands = byLabel[key];
     photo = wpick(cands, photoWeight);
   }
   Q.used.add(photo.id);
+  if (Q.mix) { Q.level = levelFor(photo); Q.labels = poolLabels(Q.level, Q.mix[Q.level]); }
+  const label = labelOf(Q.level, photo.t);
   let opts;
   if (Q.all || Q.labels.length <= 5 || Q.level === 'maker' || Q.level === 'bin') opts = Q.labels.slice();
   else {
@@ -436,7 +444,7 @@ function renderQ() {
 }
 function answer(o) {
   const c = Q.cur; c.answered = true; const ok = o === c.label;
-  if (ok) Q.right++; else { Q.misses.push({ photo: c.photo, said: o, label: c.label }); const k = [c.label, o].sort().join('|'); S.conf[Q.level + ':' + k] = (S.conf[Q.level + ':' + k] || 0) + 1; }
+  if (ok) Q.right++; else { Q.misses.push({ photo: c.photo, said: o, label: c.label, level: Q.level }); const k = [c.label, o].sort().join('|'); S.conf[Q.level + ':' + k] = (S.conf[Q.level + ':' + k] || 0) + 1; }
   rec(Q.level, c.label, ok); S.ph[c.photo.id] = ok ? 1 : 0; save();
   document.querySelectorAll('#ch button').forEach(b => { b.disabled = true; if (b.dataset.o === c.label) b.classList.add('right'); else if (b.dataset.o === o) b.classList.add('wrong'); });
   const t = c.photo.t, fam = famOf(t);
@@ -466,8 +474,8 @@ function viewSummary() {
   const idx = Q.lesson ? allLessons.indexOf(Q.lesson) : -1, nx = idx >= 0 ? allLessons[idx + 1] : null;
   $app.innerHTML = `<div class="wrap panel summary"><div class="big">${Math.round(pct * 100)}%</div><h2>${Q.right} of ${Q.n} — ${pct >= 0.9 ? 'excellent.' : pct >= 0.8 ? 'passed.' : 'keep at it: misses come back more often.'}</h2>
   <div class="opts"><button class="btn" id="again">Go again</button>${Q.misses.length ? '<button class="btn quiet" id="miss">Retry these photos</button>' : ''}${nx && pct >= 0.8 ? `<a class="btn quiet" href="#lesson-${nx}">Next: ${esc(LESSONS[nx].title)}</a>` : ''}<a class="btn quiet" href="${Q.back}">${esc(Q.backName)}</a></div>
-  ${Q.misses.length ? `<h3>Your misses</h3><div class="misses">${Q.misses.map(m => `<figure>${img(m.photo, '')}<figcaption><b><a href="#type-${m.photo.t}">${esc(TYPES[m.photo.t].name)}</a></b><br><span class="note">You said ${esc(nameOf(Q.level, m.said))}</span></figcaption></figure>`).join('')}</div>` : ''}</div>`;
-  const cfg = { level: Q.level, pool: Q.pool, n: Q.n, title: Q.title, back: Q.back, backName: Q.backName, lesson: Q.lesson, all: Q.all, focus: Q.focus };
+  ${Q.misses.length ? `<h3>Your misses</h3><div class="misses">${Q.misses.map(m => `<figure>${img(m.photo, '')}<figcaption><b><a href="#type-${m.photo.t}">${esc(TYPES[m.photo.t].name)}</a></b><br><span class="note">You said ${esc(nameOf(m.level, m.said))}</span></figcaption></figure>`).join('')}</div>` : ''}</div>`;
+  const cfg = { level: Q.level, pool: Q.pool, mix: Q.mix, n: Q.n, title: Q.title, back: Q.back, backName: Q.backName, lesson: Q.lesson, all: Q.all, focus: Q.focus };
   document.getElementById('again').onclick = () => startQuiz(cfg);
   const m = document.getElementById('miss');
   if (m) m.onclick = () => startQuiz({ ...cfg, photoIds: shuffle(Q.misses.map(x => x.photo.id)), n: Q.misses.length, lesson: null, title: 'Retry your misses' });
@@ -475,6 +483,7 @@ function viewSummary() {
 
 // ---------- drill ----------
 const DECKS = () => [
+  ['passed', 'All lessons I’ve passed', { pool: 'passed' }],
   ['review', 'Review: photos I got wrong', { level: 'type', pool: 'review' }],
   ['weak-type', 'My weakest types', { level: 'type', pool: 'weak' }],
   ['fam-all', 'Every family', { level: 'family', pool: 'all' }],
@@ -483,6 +492,13 @@ const DECKS = () => [
   ['bins', 'Engine layout', LESSONS.shape.quiz],
   ...allLessons.filter(id => LESSONS[id].quiz && !['shape', 'maker2', 'famexam', 'final'].includes(id)).map(id => ['l-' + id, LESSONS[id].title, LESSONS[id].quiz]),
 ];
+const passedQuizzes = () => allLessons.filter(id => LESSONS[id].quiz && lessonScore(id) >= 0.8);
+// Everything the passed lessons quiz on, as one pool per level.
+function passedMix() {
+  const mix = {};
+  passedQuizzes().forEach(id => { const { level, pool } = LESSONS[id].quiz; mix[level] = pool === 'all' || mix[level] === 'all' ? 'all' : [...new Set([...(mix[level] || []), ...pool])]; });
+  return mix;
+}
 function weakTypes() {
   const scored = Object.keys(TYPES).map(t => [t, acc('type', t)]);
   const seen = scored.filter(x => x[1] != null).sort((a, b) => a[1] - b[1]).slice(0, 8).map(x => x[0]);
@@ -493,10 +509,11 @@ try { Object.assign(drillPrefs, JSON.parse(localStorage.getItem(KEY + '.drill') 
 function viewDrill() {
   const missed = Object.keys(S.ph).filter(i => S.ph[i] === 0 && BYID[i]);
   $app.innerHTML = `<section class="lhead"><div class="wrap"><h1>Drill</h1><p>Mixed photo practice. Types you miss come up more often, and photos you got wrong come back until you get them right.</p></div></section>
-  <div class="wrap panel"><div class="opts"><label for="deck">Deck</label><select id="deck">${DECKS().map(d => `<option value="${d[0]}">${esc(d[1])}${d[0] === 'review' ? ` (${missed.length})` : ''}</option>`).join('')}</select>
+  <div class="wrap panel"><div class="opts"><label for="deck">Deck</label><select id="deck">${DECKS().map(d => `<option value="${d[0]}">${esc(d[1])}${d[0] === 'review' ? ` (${missed.length})` : d[0] === 'passed' ? ` (${passedQuizzes().length})` : ''}</option>`).join('')}</select>
   <label for="nq">Questions</label><select id="nq"><option>10</option><option>20</option><option>40</option><option>80</option></select>
   <label for="mode">Choices</label><select id="mode"><option value="4">4, from look-alikes</option><option value="all">All in the deck (hard)</option></select>
   <button class="btn" id="go">Start</button></div>
+  <p class="note">“All lessons I’ve passed” mixes every lesson whose quiz you’ve passed at 80%, and asks for the most exact answer those lessons cover: the type if you’ve passed its type lesson, otherwise the family, manufacturer or engine layout.</p>
   <p class="note">“All in the deck” shows every option at once, so it tests recall rather than recognition. Try it once multiple choice feels easy.</p><p class="note" id="dmsg"></p></div>`;
   const d = document.getElementById('deck'), n = document.getElementById('nq'), m = document.getElementById('mode');
   d.value = drillPrefs.deck; n.value = drillPrefs.n; m.value = drillPrefs.mode;
@@ -508,6 +525,10 @@ function viewDrill() {
       const ts = [...new Set(missed.map(i => BYID[i].t))];
       const extra = [...new Set(ts.flatMap(t => lookalikes(t).map(x => x[0]).filter(o => TYPES[o])))];
       return startQuiz({ level: 'type', pool: [...new Set([...ts, ...extra])].filter(x => quizzable(x).length), photoIds: shuffle(missed), n: Math.min(+n.value, missed.length), title: deck[1], back: '#drill', backName: 'Drill', all: m.value === 'all' });
+    }
+    if (pool === 'passed') {
+      if (!passedQuizzes().length) { document.getElementById('dmsg').textContent = 'No lessons passed yet: score 80% on a lesson’s quiz and it joins this deck.'; return; }
+      return startQuiz({ mix: passedMix(), n: +n.value, title: deck[1], back: '#drill', backName: 'Drill', all: m.value === 'all' });
     }
     if (pool === 'weak') pool = weakTypes();
     startQuiz({ level: deck[2].level, pool, n: +n.value, title: deck[1], back: '#drill', backName: 'Drill', all: m.value === 'all' });

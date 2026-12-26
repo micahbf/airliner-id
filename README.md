@@ -26,7 +26,7 @@ Any static host works if you deploy the `site/` folder as is. Progress is saved 
   9. Type lessons: regionals
   10. A final exam over every type
 - Lessons combine prose, decision flows, to-scale side profiles with door and exit positions, spec comparison tables, annotated photos and in-lesson quick checks.
-- Quizzes use look-alike distractors. Missed types are weighted up, and missed photos come back in the "Photos you missed" deck. A wrong answer shows your choice next to the right one.
+- Quizzes use look-alike distractors. Missed types are weighted up, and missed photos come back in the "Photos you missed" deck. The "All lessons I’ve passed" deck mixes every passed lesson and asks about each plane at the finest level those lessons cover. A wrong answer shows your choice next to the right one.
 - Facts were checked against manufacturer airport-planning documents, EASA/FAA type-certificate data sheets and spotter references. The working notes and sources are in `research/`.
 - The blueprint drawings are traced from manufacturers' planning drawings (sources and method: `tools/drawings/README.md`). Door positions marked "≈" are read off photos or a low-resolution drawing.
 
