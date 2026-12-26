@@ -574,7 +574,9 @@ function nextQ() {
     opts = [label, ...conf.slice(0, 3), ...rest].slice(0, 4);
   }
   if (!opts.includes(label)) opts[0] = label;
-  if (Q.level !== 'bin') opts = shuffle(opts);
+  // answers always appear in catalogue order, so a name keeps its place from one question to the next
+  const order = { type: Object.keys(TYPES), family: Object.keys(FAMILIES), maker: [...new Set(Object.values(FAMILIES).map(f => f.maker))], bin: Object.keys(BINS) }[Q.level];
+  opts.sort((a, b) => order.indexOf(a) - order.indexOf(b));
   Q.cur = { label, photo, opts, answered: false };
   renderQ();
 }
