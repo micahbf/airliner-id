@@ -30,5 +30,5 @@ The source files are the manufacturers' copyright and are not in the repo.
 ## Regenerating
 
 This was a one-off pipeline with hand-made corrections per type, kept for reference. It needs the source drawings, converted to polylines, in `work/`:
-`pdfpl.py` / `scan.py` / `trace.py` (read PDF, DXF, scans) → `views.py` (split a sheet into views) → `ext.py TYPE` (extract one side view) → `post.py` (corrections in `fix.py`, `clean.py`) → `build.py` (writes `$OUT`).
+`pdfpl.py` / `scan.py` / `trace.py` (read PDF, DXF, scans) → `views.py` (split a sheet into views) → `ext.py TYPE` (extract one side view) → `post.py` (corrections in `fix.py`, `clean.py`; jet engines redrawn in `engines.py`) → `build.py` (writes `$OUT`).
 `profiles_in.json` is the copy of `PROFILES` it read; `conf.py` expects it at `work/prof_new.json`. To fix one shape, editing its path in `drawings.js` is usually quicker.

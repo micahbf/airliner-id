@@ -33,7 +33,7 @@ S={}
 for t,r in A.items():
     k={'rj85':'rj'}.get(t,t)
     if k not in PROF: continue
-    d=dict(L=round(r['L']*100),b=seg(smp(r['out'],.018),1),l=lines(r['lines'],.025,.5),e=[seg(smp(e,.02),1) for e in r['eng'] if len(e)>3],
+    d=dict(L=round(r['L']*100),b=seg(smp(r['out'],.018),1),l=lines(r['lines'],.025,.5),e=[seg(smp(e,.008),1) for e in r['eng'] if len(e)>3],
       g=''.join(seg(smp(g,.015),1) for g in r['glass']),n=[[round(float(v)*100) for v in x[:2]] for x in r['nose']],m=[[round(float(v)*100) for v in x[:2]] for x in r['main']],
       y=[round(r['belly']*100),round(r['crown']*100),round(float(r['out'][:,1].max())*100)],wy=round(r['wy']*100))
     W=sorted(r['wins'],key=lambda w:(round(w[1]*2.5),w[0]))
@@ -183,6 +183,13 @@ if __name__=='__main__':
         off=np.array([m[0][0],m[0][1]])-C[0]; Q=clip([l+off for l in R],box(*bx)); Q=[l for l in Q if not(len(l)<=4 and np.ptp(l[:,0])>1.9 and np.ptp(l[:,1])<.12) and not (len(l)<=2 and np.ptp(l[:,0])<.02 and l[:,1].min()<.03)]
         G[k]['leg']=lines(merge(Q),.01,.05); G[k]['bx']=[round(v*100) for v in bx]
     g=re.findall(r'M[^M]+',S['atr72']['g']); S['atr72']['g']=''.join(p for p in g if int(re.match(r'M-?\d+(-?\d+)',p.replace(' ','')) .group(1) if 0 else re.findall(r'-?\d+',p)[1])<-228)
+    f=F['tri']; f['l']=''.join(p for p in re.findall('M[^M]+',f['l']) if not re.match(r'M53[235]-(157|220|345)l',p))+'M522-338V-66M544-336V-66'   # solid gear legs for the hidden-line dashes
+    f=F['rear']; f['l']=f['l'].replace('M1225-198l23 0','')   # dimension tick beyond the wingtip
+    S['b777f']['g']=S['b777-200']['g']   # same nose
+    for t,d in S.items():   # stray dots picked up as windows
+        if t in('a380','b747-400','b747-8') or t[:3]=='crj' or not d.get('w'): continue
+        q=[tuple(map(int,p.split(','))) for p in d['w'].split(';')]; m=float(np.median([y for _,y in q])); n=[p for p in q if abs(p[1]-m)<40]
+        if len(n)<len(q): print('strays',t,[p for p in q if p not in n]); d['w']=';'.join('%d,%d'%p for p in n)
     S['md80']['g']=S['md90']['g']   # same nose; the MD-80 sheet's glazing is unusable
     pickle.dump((S,F,G),open('work/sfg.pkl','wb')); js=json.dumps(dict(S=S,F=F,G=G),separators=(',',':')); print(len(js),{k:len(json.dumps(v)) for k,v in G.items()})
     open('work/drawings.json','w').write(js)

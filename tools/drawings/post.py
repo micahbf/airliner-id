@@ -126,6 +126,28 @@ setw('erj135',[x for x in (6.04+.79*i for i in range(8))]+[13.65,14.46,15.27,16.
 setw('e190',[6.62+.805*i for i in range(11)]+[16.5+.805*i for i in range(14)])
 setw('dash8-100',[5.62,6.02,6.86,8.0,8.86,10.2,10.62])
 R['e170']['wins'].append((18.01,med('e170'),*R['e170']['wins'][3][2:]))
+# engines: replace the traced ones with the clean redraws and rebuild the belly line under the old nacelles
+from engines import ENG as EN,SIB,shapes,mv as emv
+def big(t,i=0): q=sorted((np.asarray(e) for e in R[t]['eng'] if np.ptp(np.asarray(e)[:,0])>1.9),key=lambda e:e[:,0].min()); return q[i]
+OFF={t:(big(t)[:,0].min()-big(b)[:,0].min(),big(t)[:,1].min()-big(b)[:,1].min()) for t,b in SIB.items()}
+print({t:tuple(round(float(v),2) for v in o) for t,o in OFF.items()})
+OLD={t:[np.asarray(e) for e in R[t]['eng']] for t in R}
+for t in R:
+    es=EN.get(t) or [emv(e,*OFF[t]) for e in EN[SIB[t]]] if t in EN or t in SIB else None
+    if not es: continue
+    R[t]['eng']=[p for e in es for p in shapes(e)]
+    if PROF[t]['eng'] not in('wing','tri'): continue
+    O=Polygon(R[t]['out']).buffer(0); by=R[t]['belly']
+    def bot(x):
+        g=O.intersection(LineString([(x,-1),(x,12)])); return g.bounds[1]
+    iv=sorted((e[:,0].min()-.12,e[:,0].max()+.12) for e in OLD[t]+[np.vstack(shapes(q)) for q in es] if e[:,1].min()<by-.05); jo=[]
+    for a,b in iv:
+        if jo and a<jo[-1][1]+.3: jo[-1][1]=max(b,jo[-1][1])
+        else: jo.append([a,b])
+    for a,b in jo:
+        ya,yb=bot(a),bot(b); O=O.difference(Polygon([(a,-1),(b,-1),(b,yb),(a,ya)])).union(Polygon([(a-.02,ya),(b+.02,yb),(b+.02,yb+2.2),(a-.02,ya+2.2)]))
+        if O.geom_type!='Polygon': O=max(O.geoms,key=lambda g:g.area)
+    R[t]['out']=np.array(O.simplify(.006).exterior.coords)
 rep=[]
 for t,r in R.items():
     if t not in PROF and t!="rj85": print('no profile',t); continue
